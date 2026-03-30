@@ -18,9 +18,9 @@
 #include "SurfingGuiConstants.h"
 
 // All the magic is here!
-// Code from 
+// Code from
 // https://github.com/altschuler/imgui-knobs
-#include "imgui-knobs.h" 
+#include "imgui-knobs.h"
 
 using namespace ImGui;
 
@@ -30,6 +30,26 @@ using namespace ImGui;
 
 namespace ofxImGuiSurfing
 {
+	// Maps SurfingGuiTypes knob enum to ImGuiKnobVariant.
+	// Returns -1 if the type is not a knob type.
+	namespace detail
+	{
+		inline int getKnobVariant(SurfingGuiTypes type)
+		{
+			switch (type)
+			{
+			case OFX_IM_KNOB_TICKKNOB:      return ImGuiKnobVariant_Tick;
+			case OFX_IM_KNOB_DOTKNOB:       return ImGuiKnobVariant_Dot;
+			case OFX_IM_KNOB_WIPERKNOB:     return ImGuiKnobVariant_Wiper;
+			case OFX_IM_KNOB_WIPERONLYKNOB: return ImGuiKnobVariant_WiperOnly;
+			case OFX_IM_KNOB_WIPERDOTKNOB:  return ImGuiKnobVariant_WiperDot;
+			case OFX_IM_KNOB_STEPPEDKNOB:   return ImGuiKnobVariant_Stepped;
+			case OFX_IM_KNOB_SPACEKNOB:     return ImGuiKnobVariant_Space;
+			default: return -1;
+			}
+		}
+	}
+
 	//--------------------------------------------------------------
 	template<typename ParameterType>
 	inline bool AddKnobStyled(ofParameter<ParameterType>& p, SurfingGuiTypes type = OFX_IM_KNOB_TICKKNOB, float size = 0, string format = "-1", SurfingGuiFlags flags = 0, float speed = 0, int steps = -1)
@@ -51,23 +71,16 @@ namespace ofxImGuiSurfing
 
 		//--
 
-		// Float
+		// Resolve default format
 
 		if (info == typeid(float))
 		{
-			if (format == "-1") format = "%.1f";//one decimal by default
+			if (format == "-1") format = "%.1f";
 		}
-
-		//--
-
-		// Int
-
 		else if (info == typeid(int))
 		{
-			if (format == "-1") format = "%i";//no decimal by default
+			if (format == "-1") format = "%i";
 		}
-
-		//--
 
 		// Unknown Types
 
@@ -89,58 +102,21 @@ namespace ofxImGuiSurfing
 
 		//--
 
-		// Float
+		// Dispatch to the correct knob variant using lookup table
 
-		if (info == typeid(float))
+		int variant = detail::getKnobVariant(type);
+		if (variant != -1)
 		{
-			if (type == OFX_IM_KNOB_TICKKNOB) b =
-				ImGuiKnobs::Knob(n.c_str(), (float*)&tmpRef, p.getMin(), p.getMax(), speed, format.c_str(), ImGuiKnobVariant_Tick, size, _flags);
-
-			else if (type == OFX_IM_KNOB_DOTKNOB) b =
-				ImGuiKnobs::Knob(n.c_str(), (float*)&tmpRef, p.getMin(), p.getMax(), speed, format.c_str(), ImGuiKnobVariant_Dot, size, _flags);
-
-			else if (type == OFX_IM_KNOB_WIPERKNOB) b =
-				ImGuiKnobs::Knob(n.c_str(), (float*)&tmpRef, p.getMin(), p.getMax(), speed, format.c_str(), ImGuiKnobVariant_Wiper, size, _flags);
-
-			else if (type == OFX_IM_KNOB_WIPERONLYKNOB) b =
-				ImGuiKnobs::Knob(n.c_str(), (float*)&tmpRef, p.getMin(), p.getMax(), speed, format.c_str(), ImGuiKnobVariant_WiperOnly, size, _flags);
-
-			else if (type == OFX_IM_KNOB_WIPERDOTKNOB) b =
-				ImGuiKnobs::Knob(n.c_str(), (float*)&tmpRef, p.getMin(), p.getMax(), speed, format.c_str(), ImGuiKnobVariant_WiperDot, size, _flags);
-
-			else if (type == OFX_IM_KNOB_STEPPEDKNOB) b =
-				ImGuiKnobs::Knob(n.c_str(), (float*)&tmpRef, p.getMin(), p.getMax(), speed, format.c_str(), ImGuiKnobVariant_Stepped, size, _flags, steps);
-
-			else if (type == OFX_IM_KNOB_SPACEKNOB) b =
-				ImGuiKnobs::Knob(n.c_str(), (float*)&tmpRef, p.getMin(), p.getMax(), speed, format.c_str(), ImGuiKnobVariant_Space, size, _flags);
-		}
-
-		//--
-
-		// Int
-
-		else if (info == typeid(int))
-		{
-			if (type == OFX_IM_KNOB_TICKKNOB) b =
-				ImGuiKnobs::KnobInt(n.c_str(), (int*)&tmpRef, p.getMin(), p.getMax(), speed, format.c_str(), ImGuiKnobVariant_Tick, size, _flags);
-
-			else if (type == OFX_IM_KNOB_DOTKNOB) b =
-				ImGuiKnobs::KnobInt(n.c_str(), (int*)&tmpRef, p.getMin(), p.getMax(), speed, format.c_str(), ImGuiKnobVariant_Dot, size, _flags);
-
-			else if (type == OFX_IM_KNOB_WIPERKNOB) b =
-				ImGuiKnobs::KnobInt(n.c_str(), (int*)&tmpRef, p.getMin(), p.getMax(), speed, format.c_str(), ImGuiKnobVariant_Wiper, size, _flags);
-
-			else if (type == OFX_IM_KNOB_WIPERONLYKNOB) b =
-				ImGuiKnobs::KnobInt(n.c_str(), (int*)&tmpRef, p.getMin(), p.getMax(), speed, format.c_str(), ImGuiKnobVariant_WiperOnly, size, _flags);
-
-			else if (type == OFX_IM_KNOB_WIPERDOTKNOB) b =
-				ImGuiKnobs::KnobInt(n.c_str(), (int*)&tmpRef, p.getMin(), p.getMax(), speed, format.c_str(), ImGuiKnobVariant_WiperDot, size, _flags);
-
-			else if (type == OFX_IM_KNOB_STEPPEDKNOB) b =
-				ImGuiKnobs::KnobInt(n.c_str(), (int*)&tmpRef, p.getMin(), p.getMax(), speed, format.c_str(), ImGuiKnobVariant_Stepped, size, _flags);
-
-			else if (type == OFX_IM_KNOB_SPACEKNOB) b =
-				ImGuiKnobs::KnobInt(n.c_str(), (int*)&tmpRef, p.getMin(), p.getMax(), speed, format.c_str(), ImGuiKnobVariant_Space, size, _flags);
+			if constexpr (std::is_same_v<ParameterType, float>)
+			{
+				b = ImGuiKnobs::Knob(n.c_str(), (float*)&tmpRef, p.getMin(), p.getMax(),
+					speed, format.c_str(), (ImGuiKnobVariant_)variant, size, _flags, steps);
+			}
+			else if constexpr (std::is_same_v<ParameterType, int>)
+			{
+				b = ImGuiKnobs::KnobInt(n.c_str(), (int*)&tmpRef, p.getMin(), p.getMax(),
+					speed, format.c_str(), (ImGuiKnobVariant_)variant, size, _flags);
+			}
 		}
 
 		//--

@@ -396,6 +396,113 @@ namespace ofxImGuiSurfing
 			groupsStyles.clear();
 		}
 
+		//----
+
+		// Internal dispatch helpers (Steps 3-4 of redundancy reduction)
+
+	private:
+		// Step 3: Consolidates the 2-3 line mouse wheel pattern repeated 64+ times.
+		template<typename T>
+		void applyMouseWheel(ofParameter<T>& p, bool& bReturn, bool bRightClickReset = true) {
+			if (bMouseWheel) ofxImGuiSurfing::AddMouseWheel(p, bMouseWheelFlip.get());
+			if (bMouseWheel) bReturn |= GetMouseWheel();
+			if (bRightClickReset && bMouseWheel) bReturn |= AddMouseClickRightReset(p);
+		}
+
+		// Step 4: Lookup structs for data-driven button/toggle/HSlider dispatch.
+		struct ButtonStyleParams { float heightRatio; bool border; bool blink; };
+
+		static bool getButtonParams(SurfingGuiTypes type, ButtonStyleParams& out) {
+			switch (type) {
+			case OFX_IM_DEFAULT:
+			case OFX_IM_BUTTON_SMALL:              out = {1.0f,  false, false}; return true;
+			case OFX_IM_BUTTON:                     out = {1.25f, false, false}; return true;
+			case OFX_IM_BUTTON_MEDIUM:              out = {1.5f,  false, false}; return true;
+			case OFX_IM_BUTTON_BIG:                 out = {2.0f,  false, false}; return true;
+			case OFX_IM_BUTTON_BIG_XXL:             out = {3.0f,  false, false}; return true;
+			case OFX_IM_BUTTON_BIG_XXXL:            out = {4.0f,  false, false}; return true;
+			case OFX_IM_BUTTON_SMALL_BORDER:        out = {1.0f,  true,  false}; return true;
+			case OFX_IM_BUTTON_BORDER:              out = {1.25f, true,  false}; return true;
+			case OFX_IM_BUTTON_MEDIUM_BORDER:       out = {1.5f,  true,  false}; return true;
+			case OFX_IM_BUTTON_BIG_BORDER:          out = {2.0f,  true,  false}; return true;
+			case OFX_IM_BUTTON_BIG_XXL_BORDER:      out = {3.0f,  true,  false}; return true;
+			case OFX_IM_BUTTON_BIG_XXXL_BORDER:     out = {4.0f,  true,  false}; return true;
+			case OFX_IM_BUTTON_SMALL_BORDER_BLINK:  out = {1.0f,  true,  true};  return true;
+			case OFX_IM_BUTTON_BORDER_BLINK:        out = {1.25f, true,  true};  return true;
+			case OFX_IM_BUTTON_MEDIUM_BORDER_BLINK: out = {1.5f,  true,  true};  return true;
+			case OFX_IM_BUTTON_BIG_BORDER_BLINK:    out = {2.0f,  true,  true};  return true;
+			case OFX_IM_BUTTON_BIG_XXL_BORDER_BLINK:out = {3.0f,  true,  true};  return true;
+			case OFX_IM_BUTTON_BIG_XXXL_BORDER_BLINK:out= {4.0f,  true,  true};  return true;
+			default: return false;
+			}
+		}
+
+		static bool getToggleParams(SurfingGuiTypes type, ButtonStyleParams& out) {
+			switch (type) {
+			case OFX_IM_TOGGLE_SMALL:              out = {1.0f,  false, false}; return true;
+			case OFX_IM_TOGGLE:                    out = {1.25f, false, false}; return true;
+			case OFX_IM_TOGGLE_MEDIUM:             out = {1.5f,  false, false}; return true;
+			case OFX_IM_TOGGLE_BIG:                out = {2.0f,  false, false}; return true;
+			case OFX_IM_TOGGLE_BIG_XXL:            out = {3.0f,  false, false}; return true;
+			case OFX_IM_TOGGLE_BIG_XXXL:           out = {4.0f,  false, false}; return true;
+			case OFX_IM_TOGGLE_SMALL_BORDER:       out = {1.0f,  true,  false}; return true;
+			case OFX_IM_TOGGLE_BORDER:             out = {1.25f, true,  false}; return true;
+			case OFX_IM_TOGGLE_MEDIUM_BORDER:      out = {1.5f,  true,  false}; return true;
+			case OFX_IM_TOGGLE_BIG_BORDER:         out = {2.0f,  true,  false}; return true;
+			case OFX_IM_TOGGLE_BIG_XXL_BORDER:     out = {3.0f,  true,  false}; return true;
+			case OFX_IM_TOGGLE_BIG_XXXL_BORDER:    out = {4.0f,  true,  false}; return true;
+			case OFX_IM_TOGGLE_SMALL_BORDER_BLINK: out = {1.0f,  true,  true};  return true;
+			case OFX_IM_TOGGLE_BORDER_BLINK:       out = {1.25f, true,  true};  return true;
+			case OFX_IM_TOGGLE_MEDIUM_BORDER_BLINK:out = {1.5f,  true,  true};  return true;
+			case OFX_IM_TOGGLE_BIG_BORDER_BLINK:   out = {2.0f,  true,  true};  return true;
+			case OFX_IM_TOGGLE_BIG_XXL_BORDER_BLINK:out= {3.0f,  true,  true};  return true;
+			case OFX_IM_TOGGLE_BIG_XXXL_BORDER_BLINK:out={4.0f,  true,  true};  return true;
+			default: return false;
+			}
+		}
+
+		struct HSliderStyleParams { float heightRatio; bool noName; bool noNumber; };
+
+		static bool getHSliderParams(SurfingGuiTypes type, HSliderStyleParams& out) {
+			switch (type) {
+			case OFX_IM_HSLIDER_MINI:              out = {OFX_IM_WIDGETS_RATIO_MINI,    false, false}; return true;
+			case OFX_IM_HSLIDER_MINI_NO_LABELS:    out = {OFX_IM_WIDGETS_RATIO_MINI,    true,  true};  return true;
+			case OFX_IM_HSLIDER_MINI_NO_NAME:      out = {OFX_IM_WIDGETS_RATIO_MINI,    true,  false}; return true;
+			case OFX_IM_HSLIDER_MINI_NO_NUMBER:    out = {OFX_IM_WIDGETS_RATIO_MINI,    false, true};  return true;
+			case OFX_IM_HSLIDER:                   out = {OFX_IM_WIDGETS_RATIO_DEFAULT,  false, false}; return true;
+			case OFX_IM_HSLIDER_NO_LABELS:         out = {OFX_IM_WIDGETS_RATIO_DEFAULT,  true,  true};  return true;
+			case OFX_IM_HSLIDER_NO_NAME:           out = {OFX_IM_WIDGETS_RATIO_DEFAULT,  true,  false}; return true;
+			case OFX_IM_HSLIDER_NO_NUMBER:         out = {OFX_IM_WIDGETS_RATIO_DEFAULT,  false, true};  return true;
+			case OFX_IM_HSLIDER_SMALL:             out = {OFX_IM_WIDGETS_RATIO_SMALL,    false, false}; return true;
+			case OFX_IM_HSLIDER_SMALL_NO_LABELS:   out = {OFX_IM_WIDGETS_RATIO_SMALL,    true,  true};  return true;
+			case OFX_IM_HSLIDER_SMALL_NO_NAME:     out = {OFX_IM_WIDGETS_RATIO_SMALL,    true,  false}; return true;
+			case OFX_IM_HSLIDER_SMALL_NO_NUMBER:   out = {OFX_IM_WIDGETS_RATIO_SMALL,    false, true};  return true;
+			case OFX_IM_HSLIDER_BIG:               out = {OFX_IM_WIDGETS_RATIO_BIG,      false, false}; return true;
+			case OFX_IM_HSLIDER_BIG_NO_LABELS:     out = {OFX_IM_WIDGETS_RATIO_BIG,      true,  true};  return true;
+			case OFX_IM_HSLIDER_BIG_NO_NAME:       out = {OFX_IM_WIDGETS_RATIO_BIG,      true,  false}; return true;
+			case OFX_IM_HSLIDER_BIG_NO_NUMBER:     out = {OFX_IM_WIDGETS_RATIO_BIG,      false, true};  return true;
+			default: return false;
+			}
+		}
+
+		struct VSliderStyleParams { bool noName; bool noNumber; };
+
+		static bool getVSliderParams(SurfingGuiTypes type, VSliderStyleParams& out) {
+			switch (type) {
+			case OFX_IM_VSLIDER:           out = {false, false}; return true;
+			case OFX_IM_VSLIDER_NO_NAME:   out = {true,  false}; return true;
+			case OFX_IM_VSLIDER_NO_NUMBER: out = {false, true};  return true;
+			case OFX_IM_VSLIDER_NO_LABELS: out = {true,  true};  return true;
+			default: return false;
+			}
+		}
+
+		static bool getKnobStyledType(SurfingGuiTypes type) {
+			return (type >= OFX_IM_KNOB_TICKKNOB && type <= OFX_IM_KNOB_SPACEKNOB);
+		}
+
+	public:
+
 		////TODO: GetUniqueName?
 		////--------------------------------------------------------------
 		//bool AddParameter(ofParameter<std::string>& p, size_t maxChars = 255, bool multiline = false)
@@ -674,144 +781,11 @@ namespace ofxImGuiSurfing
 
 				uniqueName.push();
 				{
-					switch (type)
+					ButtonStyleParams bsp;
+					if (getButtonParams(type, bsp))
 					{
-					case OFX_IM_DEFAULT:
-					case OFX_IM_BUTTON_SMALL:
-						bReturn = ofxImGuiSurfing::AddBigButton(p, _ww, _hh);
-						// TODO: should implement wheel for void type.
-						if (bMouseWheel)
-							ofxImGuiSurfing::AddMouseWheel(p, bMouseWheelFlip.get());
-						if (bMouseWheel) bReturn |= GetMouseWheel();
-						break;
-
-					case OFX_IM_BUTTON:
-						bReturn = ofxImGuiSurfing::AddBigButton(p, _ww, _hh * 1.25f);
-						if (bMouseWheel)
-							ofxImGuiSurfing::AddMouseWheel(p, bMouseWheelFlip.get());
-						if (bMouseWheel) bReturn |= GetMouseWheel();
-						break;
-
-					case OFX_IM_BUTTON_MEDIUM:
-						bReturn = ofxImGuiSurfing::AddBigButton(p, _ww, _hh * 1.5f);
-						if (bMouseWheel)
-							ofxImGuiSurfing::AddMouseWheel(p, bMouseWheelFlip.get());
-						if (bMouseWheel) bReturn |= GetMouseWheel();
-						break;
-
-					case OFX_IM_BUTTON_BIG:
-						bReturn = ofxImGuiSurfing::AddBigButton(p, _ww, _hh * 2);
-						if (bMouseWheel)
-							ofxImGuiSurfing::AddMouseWheel(p, bMouseWheelFlip.get());
-						if (bMouseWheel) bReturn |= GetMouseWheel();
-						break;
-
-					case OFX_IM_BUTTON_BIG_XXL:
-						bReturn = ofxImGuiSurfing::AddBigButton(p, _ww, _hh * 3);
-						if (bMouseWheel)
-							ofxImGuiSurfing::AddMouseWheel(p, bMouseWheelFlip.get());
-						if (bMouseWheel) bReturn |= GetMouseWheel();
-						break;
-
-					case OFX_IM_BUTTON_BIG_XXXL:
-						bReturn = ofxImGuiSurfing::AddBigButton(p, _ww, _hh * 4);
-						if (bMouseWheel)
-							ofxImGuiSurfing::AddMouseWheel(p, bMouseWheelFlip.get());
-						if (bMouseWheel) bReturn |= GetMouseWheel();
-						break;
-
-						//-
-
-						// Border 
-
-					case OFX_IM_BUTTON_SMALL_BORDER:
-						bReturn = ofxImGuiSurfing::AddBigButton(p, _ww, _hh, true);
-						if (bMouseWheel)
-							ofxImGuiSurfing::AddMouseWheel(p, bMouseWheelFlip.get());
-						if (bMouseWheel) bReturn |= GetMouseWheel();
-						break;
-
-					case OFX_IM_BUTTON_BORDER:
-						bReturn = ofxImGuiSurfing::AddBigButton(p, _ww, _hh * 1.25f, true);
-						if (bMouseWheel)
-							ofxImGuiSurfing::AddMouseWheel(p, bMouseWheelFlip.get());
-						if (bMouseWheel) bReturn |= GetMouseWheel();
-						break;
-
-					case OFX_IM_BUTTON_MEDIUM_BORDER:
-						bReturn = ofxImGuiSurfing::AddBigButton(p, _ww, _hh * 1.5f, true);
-						if (bMouseWheel)
-							ofxImGuiSurfing::AddMouseWheel(p, bMouseWheelFlip.get());
-						if (bMouseWheel) bReturn |= GetMouseWheel();
-						break;
-
-					case OFX_IM_BUTTON_BIG_BORDER:
-						bReturn = ofxImGuiSurfing::AddBigButton(p, _ww, _hh * 2, true);
-						if (bMouseWheel)
-							ofxImGuiSurfing::AddMouseWheel(p, bMouseWheelFlip.get());
-						if (bMouseWheel) bReturn |= GetMouseWheel();
-						break;
-
-					case OFX_IM_BUTTON_BIG_XXL_BORDER:
-						bReturn = ofxImGuiSurfing::AddBigButton(p, _ww, _hh * 3, true);
-						if (bMouseWheel)
-							ofxImGuiSurfing::AddMouseWheel(p, bMouseWheelFlip.get());
-						if (bMouseWheel) bReturn |= GetMouseWheel();
-						break;
-
-					case OFX_IM_BUTTON_BIG_XXXL_BORDER:
-						bReturn = ofxImGuiSurfing::AddBigButton(p, _ww, _hh * 4, true);
-						if (bMouseWheel)
-							ofxImGuiSurfing::AddMouseWheel(p, bMouseWheelFlip.get());
-						if (bMouseWheel) bReturn |= GetMouseWheel();
-						break;
-
-						//-
-
-						// Border Blink
-					case OFX_IM_BUTTON_SMALL_BORDER_BLINK:
-						bReturn = ofxImGuiSurfing::AddBigButton(p, _ww, _hh, true, true);
-						if (bMouseWheel)
-							ofxImGuiSurfing::AddMouseWheel(p, bMouseWheelFlip.get());
-						if (bMouseWheel) bReturn |= GetMouseWheel();
-						break;
-
-					case OFX_IM_BUTTON_BORDER_BLINK:
-						bReturn = ofxImGuiSurfing::AddBigButton(p, _ww, _hh * 1.25f, true, true);
-						if (bMouseWheel)
-							ofxImGuiSurfing::AddMouseWheel(p, bMouseWheelFlip.get());
-						if (bMouseWheel) bReturn |= GetMouseWheel();
-						break;
-
-					case OFX_IM_BUTTON_MEDIUM_BORDER_BLINK:
-						bReturn = ofxImGuiSurfing::AddBigButton(p, _ww, _hh * 1.5f, true, true);
-						if (bMouseWheel)
-							ofxImGuiSurfing::AddMouseWheel(p, bMouseWheelFlip.get());
-						if (bMouseWheel) bReturn |= GetMouseWheel();
-						break;
-
-					case OFX_IM_BUTTON_BIG_BORDER_BLINK:
-						bReturn = ofxImGuiSurfing::AddBigButton(p, _ww, _hh * 2, true, true);
-						if (bMouseWheel)
-							ofxImGuiSurfing::AddMouseWheel(p, bMouseWheelFlip.get());
-						if (bMouseWheel) bReturn |= GetMouseWheel();
-						break;
-
-					case OFX_IM_BUTTON_BIG_XXL_BORDER_BLINK:
-						bReturn = ofxImGuiSurfing::AddBigButton(p, _ww, _hh * 3, true, true);
-						if (bMouseWheel)
-							ofxImGuiSurfing::AddMouseWheel(p, bMouseWheelFlip.get());
-						if (bMouseWheel) bReturn |= GetMouseWheel();
-						break;
-
-					case OFX_IM_BUTTON_BIG_XXXL_BORDER_BLINK:
-						bReturn = ofxImGuiSurfing::AddBigButton(p, _ww, _hh * 4, true, true);
-						if (bMouseWheel)
-							ofxImGuiSurfing::AddMouseWheel(p, bMouseWheelFlip.get());
-						if (bMouseWheel) bReturn |= GetMouseWheel();
-						break;
-
-						//--
+						bReturn = ofxImGuiSurfing::AddBigButton(p, _ww, _hh * bsp.heightRatio, bsp.border, bsp.blink);
+						applyMouseWheel(p, bReturn, false);
 					}
 				}
 				uniqueName.pop();
@@ -828,429 +802,78 @@ namespace ofxImGuiSurfing
 				ofParameter<bool> p = ap.cast<bool>();
 
 				auto& tmpRef = p.get();
-				//auto tmpRef = p.get();
 
 				uniqueName.push();
 				{
-					switch (type)
+					ButtonStyleParams bsp;
+
+					if (type == OFX_IM_INACTIVE)
 					{
-					case OFX_IM_INACTIVE:
-					{
-						// Default
-						//std::string name = p.getName();
+						// Inactive checkbox — draws but ignores result
 						if (ImGui::Checkbox(p.getName().c_str(), (bool*)&tmpRef))
 						{
 							p.set(tmpRef);
-							bReturn = true;
 						}
 						bReturn = false;
 					}
-					break;
-
-					case OFX_IM_DEFAULT:
-					case OFX_IM_CHECKBOX:
+					else if (type == OFX_IM_DEFAULT || type == OFX_IM_CHECKBOX)
 					{
-						// Default
-						//std::string name = p.getName();
+						// Default checkbox
 						if (ImGui::Checkbox(p.getName().c_str(), (bool*)&tmpRef))
 						{
 							p.set(tmpRef);
-							bReturn = true;
 						}
 						bReturn = false;
-						if (bMouseWheel)
-							ofxImGuiSurfing::AddMouseWheel(p, bMouseWheelFlip.get());
-						if (bMouseWheel) bReturn |= GetMouseWheel();
+						applyMouseWheel(p, bReturn, false);
 					}
-					break;
-
-					//--
-
-					//case OFX_IM_BUTTON_MINI:
-					//	bReturn = ofxImGuiSurfing::AddBigButton(p, _ww, _hh * 0.7f);
-					//	if (bMouseWheel) ofxImGuiSurfing::AddMouseWheel(p, bMouseWheelFlip.get());
-					//	if (bMouseWheel) bReturn |= GetMouseWheel();
-					//	break;
-
-					case OFX_IM_BUTTON_SMALL:
-						bReturn = ofxImGuiSurfing::AddBigButton(p, _ww, _hh);
-						if (bMouseWheel)
-							ofxImGuiSurfing::AddMouseWheel(p, bMouseWheelFlip.get());
-						if (bMouseWheel) bReturn |= GetMouseWheel();
-						break;
-
-					case OFX_IM_BUTTON:
-						bReturn = ofxImGuiSurfing::AddBigButton(p, _ww, _hh * 1.25f);
-						if (bMouseWheel)
-							ofxImGuiSurfing::AddMouseWheel(p, bMouseWheelFlip.get());
-						if (bMouseWheel) bReturn |= GetMouseWheel();
-						break;
-
-					case OFX_IM_BUTTON_MEDIUM:
-						bReturn = ofxImGuiSurfing::AddBigButton(p, _ww, _hh * 1.5f);
-						if (bMouseWheel)
-							ofxImGuiSurfing::AddMouseWheel(p, bMouseWheelFlip.get());
-						if (bMouseWheel) bReturn |= GetMouseWheel();
-						break;
-
-					case OFX_IM_BUTTON_BIG:
-						bReturn = ofxImGuiSurfing::AddBigButton(p, _ww, _hh * 2);
-						if (bMouseWheel)
-							ofxImGuiSurfing::AddMouseWheel(p, bMouseWheelFlip.get());
-						if (bMouseWheel) bReturn |= GetMouseWheel();
-						break;
-
-					case OFX_IM_BUTTON_BIG_XXL:
-						bReturn = ofxImGuiSurfing::AddBigButton(p, _ww, _hh * 3);
-						if (bMouseWheel)
-							ofxImGuiSurfing::AddMouseWheel(p, bMouseWheelFlip.get());
-						if (bMouseWheel) bReturn |= GetMouseWheel();
-						break;
-
-					case OFX_IM_BUTTON_BIG_XXXL:
-						bReturn = ofxImGuiSurfing::AddBigButton(p, _ww, _hh * 4);
-						if (bMouseWheel)
-							ofxImGuiSurfing::AddMouseWheel(p, bMouseWheelFlip.get());
-						if (bMouseWheel) bReturn |= GetMouseWheel();
-						break;
-
-						//-
-
-						// Border 
-
-					case OFX_IM_BUTTON_SMALL_BORDER:
-						bReturn = ofxImGuiSurfing::AddBigButton(p, _ww, _hh, true);
-						if (bMouseWheel)
-							ofxImGuiSurfing::AddMouseWheel(p, bMouseWheelFlip.get());
-						if (bMouseWheel) bReturn |= GetMouseWheel();
-						break;
-
-					case OFX_IM_BUTTON_BORDER:
-						bReturn = ofxImGuiSurfing::AddBigButton(p, _ww, _hh * 1.25f, true);
-						if (bMouseWheel)
-							ofxImGuiSurfing::AddMouseWheel(p, bMouseWheelFlip.get());
-						if (bMouseWheel) bReturn |= GetMouseWheel();
-						break;
-
-					case OFX_IM_BUTTON_MEDIUM_BORDER:
-						bReturn = ofxImGuiSurfing::AddBigButton(p, _ww, _hh * 1.5f, true);
-						if (bMouseWheel)
-							ofxImGuiSurfing::AddMouseWheel(p, bMouseWheelFlip.get());
-						if (bMouseWheel) bReturn |= GetMouseWheel();
-						break;
-
-					case OFX_IM_BUTTON_BIG_BORDER:
-						bReturn = ofxImGuiSurfing::AddBigButton(p, _ww, _hh * 2, true);
-						if (bMouseWheel)
-							ofxImGuiSurfing::AddMouseWheel(p, bMouseWheelFlip.get());
-						if (bMouseWheel) bReturn |= GetMouseWheel();
-						break;
-
-					case OFX_IM_BUTTON_BIG_XXL_BORDER:
-						bReturn = ofxImGuiSurfing::AddBigButton(p, _ww, _hh * 3, true);
-						if (bMouseWheel)
-							ofxImGuiSurfing::AddMouseWheel(p, bMouseWheelFlip.get());
-						if (bMouseWheel) bReturn |= GetMouseWheel();
-						break;
-
-					case OFX_IM_BUTTON_BIG_XXXL_BORDER:
-						bReturn = ofxImGuiSurfing::AddBigButton(p, _ww, _hh * 4, true);
-						if (bMouseWheel)
-							ofxImGuiSurfing::AddMouseWheel(p, bMouseWheelFlip.get());
-						if (bMouseWheel) bReturn |= GetMouseWheel();
-						break;
-
-						//-
-
-						// Border Blink
-					case OFX_IM_BUTTON_SMALL_BORDER_BLINK:
-						bReturn = ofxImGuiSurfing::AddBigButton(p, _ww, _hh, true, true);
-						if (bMouseWheel)
-							ofxImGuiSurfing::AddMouseWheel(p, bMouseWheelFlip.get());
-						if (bMouseWheel) bReturn |= GetMouseWheel();
-						break;
-
-					case OFX_IM_BUTTON_BORDER_BLINK:
-						bReturn = ofxImGuiSurfing::AddBigButton(p, _ww, _hh * 1.25f, true, true);
-						if (bMouseWheel)
-							ofxImGuiSurfing::AddMouseWheel(p, bMouseWheelFlip.get());
-						if (bMouseWheel) bReturn |= GetMouseWheel();
-						break;
-
-					case OFX_IM_BUTTON_MEDIUM_BORDER_BLINK:
-						bReturn = ofxImGuiSurfing::AddBigButton(p, _ww, _hh * 1.5f, true, true);
-						if (bMouseWheel)
-							ofxImGuiSurfing::AddMouseWheel(p, bMouseWheelFlip.get());
-						if (bMouseWheel) bReturn |= GetMouseWheel();
-						break;
-
-					case OFX_IM_BUTTON_BIG_BORDER_BLINK:
-						bReturn = ofxImGuiSurfing::AddBigButton(p, _ww, _hh * 2, true, true);
-						if (bMouseWheel)
-							ofxImGuiSurfing::AddMouseWheel(p, bMouseWheelFlip.get());
-						if (bMouseWheel) bReturn |= GetMouseWheel();
-						break;
-
-					case OFX_IM_BUTTON_BIG_XXL_BORDER_BLINK:
-						bReturn = ofxImGuiSurfing::AddBigButton(p, _ww, _hh * 3, true, true);
-						if (bMouseWheel)
-							ofxImGuiSurfing::AddMouseWheel(p, bMouseWheelFlip.get());
-						if (bMouseWheel) bReturn |= GetMouseWheel();
-						break;
-
-					case OFX_IM_BUTTON_BIG_XXXL_BORDER_BLINK:
-						bReturn = ofxImGuiSurfing::AddBigButton(p, _ww, _hh * 4, true, true);
-						if (bMouseWheel)
-							ofxImGuiSurfing::AddMouseWheel(p, bMouseWheelFlip.get());
-						if (bMouseWheel) bReturn |= GetMouseWheel();
-						break;
-
-						//--
-
-						//case OFX_IM_TOGGLE_MINI:
-						//	bReturn = ofxImGuiSurfing::AddBigToggle(p, _ww, _hh * 0.9f);
-						//	if (bMouseWheel) ofxImGuiSurfing::AddMouseWheel(p, bMouseWheelFlip.get());
-						//	if (bMouseWheel) bReturn |= GetMouseWheel();
-						//	break;
-
-					case OFX_IM_TOGGLE_SMALL:
-						if (isVoid) ofLogWarning("ofxSurfingImGui") <<
-							"Void param requires to be populated using as a button, not a toggle!";
-						bReturn = ofxImGuiSurfing::AddBigToggle(p, _ww, _hh);
-						if (bMouseWheel)
-							ofxImGuiSurfing::AddMouseWheel(p, bMouseWheelFlip.get());
-						if (bMouseWheel) bReturn |= GetMouseWheel();
-						break;
-
-					case OFX_IM_TOGGLE:
-						if (isVoid) ofLogWarning("ofxSurfingImGui") <<
-							"Void param requires to be populated using as a button, not a toggle!";
-						//ImGui::PushItemFlag(ImGuiItemFlags)
-						bReturn = ofxImGuiSurfing::AddBigToggle(p, _ww, _hh * 1.25f);
-						if (bMouseWheel)
-							ofxImGuiSurfing::AddMouseWheel(p, bMouseWheelFlip.get());
-						if (bMouseWheel) bReturn |= GetMouseWheel();
-						break;
-
-					case OFX_IM_TOGGLE_MEDIUM:
-						if (isVoid) ofLogWarning("ofxSurfingImGui") <<
-							"Void param requires to be populated using as a button, not a toggle!";
-						bReturn = ofxImGuiSurfing::AddBigToggle(p, _ww, _hh * 1.5f);
-						if (bMouseWheel)
-							ofxImGuiSurfing::AddMouseWheel(p, bMouseWheelFlip.get());
-						if (bMouseWheel) bReturn |= GetMouseWheel();
-						break;
-
-					case OFX_IM_TOGGLE_BIG:
-						if (isVoid) ofLogWarning("ofxSurfingImGui") <<
-							"Void param requires to be populated using as a button, not a toggle!";
-						bReturn = ofxImGuiSurfing::AddBigToggle(p, _ww, _hh * 2);
-						if (bMouseWheel)
-							ofxImGuiSurfing::AddMouseWheel(p, bMouseWheelFlip.get());
-						if (bMouseWheel) bReturn |= GetMouseWheel();
-						break;
-
-					case OFX_IM_TOGGLE_BIG_XXL:
-						if (isVoid) ofLogWarning("ofxSurfingImGui") <<
-							"Void param requires to be populated using as a button, not a toggle!";
-						bReturn = ofxImGuiSurfing::AddBigToggle(p, _ww, _hh * 3);
-						if (bMouseWheel)
-							ofxImGuiSurfing::AddMouseWheel(p, bMouseWheelFlip.get());
-						if (bMouseWheel) bReturn |= GetMouseWheel();
-						break;
-
-					case OFX_IM_TOGGLE_BIG_XXXL:
-						if (isVoid) ofLogWarning("ofxSurfingImGui") <<
-							"Void param requires to be populated using as a button, not a toggle!";
-						bReturn = ofxImGuiSurfing::AddBigToggle(p, _ww, _hh * 4);
-						if (bMouseWheel)
-							ofxImGuiSurfing::AddMouseWheel(p, bMouseWheelFlip.get());
-						if (bMouseWheel) bReturn |= GetMouseWheel();
-						break;
-
-						//--
-
-						// Border
-
-					case OFX_IM_TOGGLE_SMALL_BORDER:
-						if (isVoid) ofLogWarning("ofxSurfingImGui") <<
-							"Void param requires to be populated using as a button, not a toggle!";
-						bReturn = ofxImGuiSurfing::AddBigToggle(p, _ww, _hh, true);
-						if (bMouseWheel)
-							ofxImGuiSurfing::AddMouseWheel(p, bMouseWheelFlip.get());
-						if (bMouseWheel) bReturn |= GetMouseWheel();
-						break;
-
-					case OFX_IM_TOGGLE_BORDER:
-						if (isVoid) ofLogWarning("ofxSurfingImGui") <<
-							"Void param requires to be populated using as a button, not a toggle!";
-						bReturn = ofxImGuiSurfing::AddBigToggle(p, _ww, _hh * 1.25f, true);
-						if (bMouseWheel)
-							ofxImGuiSurfing::AddMouseWheel(p, bMouseWheelFlip.get());
-						if (bMouseWheel) bReturn |= GetMouseWheel();
-						break;
-
-					case OFX_IM_TOGGLE_MEDIUM_BORDER:
-						if (isVoid) ofLogWarning("ofxSurfingImGui") <<
-							"Void param requires to be populated using as a button, not a toggle!";
-						bReturn = ofxImGuiSurfing::AddBigToggle(p, _ww, _hh * 1.5f, true);
-						if (bMouseWheel)
-							ofxImGuiSurfing::AddMouseWheel(p, bMouseWheelFlip.get());
-						if (bMouseWheel) bReturn |= GetMouseWheel();
-						break;
-
-					case OFX_IM_TOGGLE_BIG_BORDER:
-						if (isVoid) ofLogWarning("ofxSurfingImGui") <<
-							"Void param requires to be populated using as a button, not a toggle!";
-						bReturn = ofxImGuiSurfing::AddBigToggle(p, _ww, _hh * 2, true);
-						if (bMouseWheel)
-							ofxImGuiSurfing::AddMouseWheel(p, bMouseWheelFlip.get());
-						if (bMouseWheel) bReturn |= GetMouseWheel();
-						break;
-
-					case OFX_IM_TOGGLE_BIG_XXL_BORDER:
-						if (isVoid) ofLogWarning("ofxSurfingImGui") <<
-							"Void param requires to be populated using as a button, not a toggle!";
-						bReturn = ofxImGuiSurfing::AddBigToggle(p, _ww, _hh * 3, true);
-						if (bMouseWheel)
-							ofxImGuiSurfing::AddMouseWheel(p, bMouseWheelFlip.get());
-						if (bMouseWheel) bReturn |= GetMouseWheel();
-						break;
-
-					case OFX_IM_TOGGLE_BIG_XXXL_BORDER:
-						if (isVoid) ofLogWarning("ofxSurfingImGui") <<
-							"Void param requires to be populated using as a button, not a toggle!";
-						bReturn = ofxImGuiSurfing::AddBigToggle(p, _ww, _hh * 4, true);
-						if (bMouseWheel)
-							ofxImGuiSurfing::AddMouseWheel(p, bMouseWheelFlip.get());
-						if (bMouseWheel) bReturn |= GetMouseWheel();
-						break;
-
-						//-
-
-						// Border Blink
-
-					case OFX_IM_TOGGLE_SMALL_BORDER_BLINK:
-						if (isVoid) ofLogWarning("ofxSurfingImGui") <<
-							"Void param requires to be populated using as a button, not a toggle!";
-						bReturn = ofxImGuiSurfing::AddBigToggle(p, _ww, _hh, true, true);
-						if (bMouseWheel)
-							ofxImGuiSurfing::AddMouseWheel(p, bMouseWheelFlip.get());
-						if (bMouseWheel) bReturn |= GetMouseWheel();
-						break;
-
-					case OFX_IM_TOGGLE_BORDER_BLINK:
-						if (isVoid) ofLogWarning("ofxSurfingImGui") <<
-							"Void param requires to be populated using as a button, not a toggle!";
-						bReturn = ofxImGuiSurfing::AddBigToggle(p, _ww, _hh * 1.25f, true, true);
-						if (bMouseWheel)
-							ofxImGuiSurfing::AddMouseWheel(p, bMouseWheelFlip.get());
-						if (bMouseWheel) bReturn |= GetMouseWheel();
-						break;
-
-					case OFX_IM_TOGGLE_MEDIUM_BORDER_BLINK:
-						if (isVoid) ofLogWarning("ofxSurfingImGui") <<
-							"Void param requires to be populated using as a button, not a toggle!";
-						bReturn = ofxImGuiSurfing::AddBigToggle(p, _ww, _hh * 1.5f, true, true);
-						if (bMouseWheel)
-							ofxImGuiSurfing::AddMouseWheel(p, bMouseWheelFlip.get());
-						if (bMouseWheel) bReturn |= GetMouseWheel();
-						break;
-
-					case OFX_IM_TOGGLE_BIG_BORDER_BLINK:
-						if (isVoid) ofLogWarning("ofxSurfingImGui") <<
-							"Void param requires to be populated using as a button, not a toggle!";
-						bReturn = ofxImGuiSurfing::AddBigToggle(p, _ww, _hh * 2, true, true);
-						if (bMouseWheel)
-							ofxImGuiSurfing::AddMouseWheel(p, bMouseWheelFlip.get());
-						if (bMouseWheel) bReturn |= GetMouseWheel();
-						break;
-
-					case OFX_IM_TOGGLE_BIG_XXL_BORDER_BLINK:
-						if (isVoid) ofLogWarning("ofxSurfingImGui") <<
-							"Void param requires to be populated using as a button, not a toggle!";
-						bReturn = ofxImGuiSurfing::AddBigToggle(p, _ww, _hh * 3, true, true);
-						if (bMouseWheel)
-							ofxImGuiSurfing::AddMouseWheel(p, bMouseWheelFlip.get());
-						if (bMouseWheel) bReturn |= GetMouseWheel();
-						break;
-
-					case OFX_IM_TOGGLE_BIG_XXXL_BORDER_BLINK:
-						if (isVoid) ofLogWarning("ofxSurfingImGui") <<
-							"Void param requires to be populated using as a button, not a toggle!";
-						bReturn = ofxImGuiSurfing::AddBigToggle(p, _ww, _hh * 4, true, true);
-						if (bMouseWheel)
-							ofxImGuiSurfing::AddMouseWheel(p, bMouseWheelFlip.get());
-						if (bMouseWheel) bReturn |= GetMouseWheel();
-						break;
-
-						//--
-
-						// Rounded Toggles
-						//TODO:
-					case OFX_IM_TOGGLE_ROUNDED_MINI_XS:
-						if (isVoid) ofLogWarning("ofxSurfingImGui") <<
-							"Void param requires to be populated using as a button, not a toggle!";
-						bReturn = ofxImGuiSurfing::AddToggleRoundedButton(
-							p, ImVec2(0.8f * _hh, 0.8f * (2 / 3.f) * _hh), 1, 1);
-						if (bMouseWheel)
-							ofxImGuiSurfing::AddMouseWheel(p, bMouseWheelFlip.get());
-						if (bMouseWheel) bReturn |= GetMouseWheel();
-						break;
-
-					case OFX_IM_TOGGLE_ROUNDED_MINI:
-					case OFX_IM_TOGGLE_BUTTON_ROUNDED_MINI: // LEGACY
-						if (isVoid) ofLogWarning("ofxSurfingImGui") <<
-							"Void param requires to be populated using as a button, not a toggle!";
-						bReturn = ofxImGuiSurfing::AddToggleRoundedButton(
-							p, ImVec2(1.15f * _hh, 1.15f * (2 / 3.f) * _hh), false);
-						if (bMouseWheel)
-							ofxImGuiSurfing::AddMouseWheel(p, bMouseWheelFlip.get());
-						if (bMouseWheel) bReturn |= GetMouseWheel();
-						break;
-
-					case OFX_IM_TOGGLE_ROUNDED_SMALL:
-					case OFX_IM_TOGGLE_BUTTON_ROUNDED_SMALL: // LEGACY
-						if (isVoid) ofLogWarning("ofxSurfingImGui") <<
-							"Void param requires to be populated using as a button, not a toggle!";
-						bReturn = ofxImGuiSurfing::AddToggleRoundedButton(
-							p, ImVec2(1.35f * _hh, 1.35f * (2 / 3.f) * _hh));
-						if (bMouseWheel)
-							ofxImGuiSurfing::AddMouseWheel(p, bMouseWheelFlip.get());
-						if (bMouseWheel) bReturn |= GetMouseWheel();
-						break;
-
-					case OFX_IM_TOGGLE_ROUNDED:
-					case OFX_IM_TOGGLE_BUTTON_ROUNDED: // LEGACY
-						if (isVoid) ofLogWarning("ofxSurfingImGui") <<
-							"Void param requires to be populated using as a button, not a toggle!";
-						bReturn = ofxImGuiSurfing::AddToggleRoundedButton(p);
-						if (bMouseWheel)
-							ofxImGuiSurfing::AddMouseWheel(p, bMouseWheelFlip.get());
-						if (bMouseWheel) bReturn |= GetMouseWheel();
-						break;
-
-					case OFX_IM_TOGGLE_ROUNDED_MEDIUM:
-					case OFX_IM_TOGGLE_BUTTON_ROUNDED_MEDIUM: // LEGACY
-						if (isVoid) ofLogWarning("ofxSurfingImGui") <<
-							"Void param requires to be populated using as a button, not a toggle!";
-						bReturn = ofxImGuiSurfing::AddToggleRoundedButton(p, ImVec2(2 * _hh, 2 * (2 / 3.f) * _hh));
-						if (bMouseWheel)
-							ofxImGuiSurfing::AddMouseWheel(p, bMouseWheelFlip.get());
-						if (bMouseWheel) bReturn |= GetMouseWheel();
-						break;
-
-					case OFX_IM_TOGGLE_ROUNDED_BIG:
-					case OFX_IM_TOGGLE_BUTTON_ROUNDED_BIG: // LEGACY
-						if (isVoid) ofLogWarning("ofxSurfingImGui") <<
-							"Void param requires to be populated using as a button, not a toggle!";
-						bReturn = ofxImGuiSurfing::AddToggleRoundedButton(
-							p, ImVec2(2.5f * _hh, 2.5f * (2 / 3.f) * _hh));
-						//bReturn = ofxImGuiSurfing::AddToggleRoundedButton(p, ImVec2(3 * _hh, 2 * _hh));
-						if (bMouseWheel)
-							ofxImGuiSurfing::AddMouseWheel(p, bMouseWheelFlip.get());
-						if (bMouseWheel) bReturn |= GetMouseWheel();
-						break;
+					else if (getButtonParams(type, bsp))
+					{
+						// All button variants (small/medium/big, border, blink)
+						bReturn = ofxImGuiSurfing::AddBigButton(p, _ww, _hh * bsp.heightRatio, bsp.border, bsp.blink);
+						applyMouseWheel(p, bReturn, false);
+					}
+					else if (getToggleParams(type, bsp))
+					{
+						// All toggle variants (small/medium/big, border, blink)
+						bReturn = ofxImGuiSurfing::AddBigToggle(p, _ww, _hh * bsp.heightRatio, bsp.border, bsp.blink);
+						applyMouseWheel(p, bReturn, false);
+					}
+					else
+					{
+						// Rounded toggles — unique ImVec2 sizing, kept as explicit switch
+						switch (type)
+						{
+						case OFX_IM_TOGGLE_ROUNDED_MINI_XS:
+							bReturn = ofxImGuiSurfing::AddToggleRoundedButton(
+								p, ImVec2(0.8f * _hh, 0.8f * (2 / 3.f) * _hh), 1, 1);
+							break;
+						case OFX_IM_TOGGLE_ROUNDED_MINI:
+						case OFX_IM_TOGGLE_BUTTON_ROUNDED_MINI:
+							bReturn = ofxImGuiSurfing::AddToggleRoundedButton(
+								p, ImVec2(1.15f * _hh, 1.15f * (2 / 3.f) * _hh), false);
+							break;
+						case OFX_IM_TOGGLE_ROUNDED_SMALL:
+						case OFX_IM_TOGGLE_BUTTON_ROUNDED_SMALL:
+							bReturn = ofxImGuiSurfing::AddToggleRoundedButton(
+								p, ImVec2(1.35f * _hh, 1.35f * (2 / 3.f) * _hh));
+							break;
+						case OFX_IM_TOGGLE_ROUNDED:
+						case OFX_IM_TOGGLE_BUTTON_ROUNDED:
+							bReturn = ofxImGuiSurfing::AddToggleRoundedButton(p);
+							break;
+						case OFX_IM_TOGGLE_ROUNDED_MEDIUM:
+						case OFX_IM_TOGGLE_BUTTON_ROUNDED_MEDIUM:
+							bReturn = ofxImGuiSurfing::AddToggleRoundedButton(p, ImVec2(2 * _hh, 2 * (2 / 3.f) * _hh));
+							break;
+						case OFX_IM_TOGGLE_ROUNDED_BIG:
+						case OFX_IM_TOGGLE_BUTTON_ROUNDED_BIG:
+							bReturn = ofxImGuiSurfing::AddToggleRoundedButton(
+								p, ImVec2(2.5f * _hh, 2.5f * (2 / 3.f) * _hh));
+							break;
+						default:
+							break;
+						}
+						applyMouseWheel(p, bReturn, false);
 					}
 				}
 				uniqueName.pop();
@@ -1399,26 +1022,11 @@ namespace ofxImGuiSurfing
 
 				uniqueName.push();
 				{
-					switch (type)
-					{
-					case OFX_IM_INACTIVE:
-					{
-						//std::string name = p.getName();
-						bReturn = false;
-						IMGUI_SUGAR__WIDGETS_PUSH_WIDTH;
-						if (ImGui::SliderFloat(p.getName().c_str(), (float*)&tmpRef, p.getMin(), p.getMax()))
-						{
-							p.set(tmpRef);
-							bReturn = true;
-						}
-						IMGUI_SUGAR__WIDGETS_POP_WIDTH;
-					}
-					break;
+					HSliderStyleParams hsp;
+					VSliderStyleParams vsp;
 
-					case OFX_IM_DEFAULT:
-					case OFX_IM_SLIDER:
+					if (type == OFX_IM_INACTIVE)
 					{
-						//std::string name = p.getName();
 						bReturn = false;
 						IMGUI_SUGAR__WIDGETS_PUSH_WIDTH;
 						if (ImGui::SliderFloat(p.getName().c_str(), (float*)&tmpRef, p.getMin(), p.getMax()))
@@ -1427,586 +1035,188 @@ namespace ofxImGuiSurfing
 							bReturn = true;
 						}
 						IMGUI_SUGAR__WIDGETS_POP_WIDTH;
-						if (bMouseWheel)
-							ofxImGuiSurfing::AddMouseWheel(p, bMouseWheelFlip.get());
-						if (bMouseWheel) bReturn |= GetMouseWheel();
-						if (bMouseWheel) bReturn |= AddMouseClickRightReset(p);
 					}
-					break;
-					case OFX_IM_SLIDER_NO_LABEL:
+					else if (type == OFX_IM_DEFAULT || type == OFX_IM_SLIDER)
+					{
+						bReturn = false;
+						IMGUI_SUGAR__WIDGETS_PUSH_WIDTH;
+						if (ImGui::SliderFloat(p.getName().c_str(), (float*)&tmpRef, p.getMin(), p.getMax()))
+						{
+							p.set(tmpRef);
+							bReturn = true;
+						}
+						IMGUI_SUGAR__WIDGETS_POP_WIDTH;
+						applyMouseWheel(p, bReturn);
+					}
+					else if (type == OFX_IM_SLIDER_NO_LABEL)
 					{
 						string n = "##" + p.getName();
 						bReturn = false;
-
 						ImGui::PushItemWidth(ImGui::GetContentRegionAvail().x);
-						//IMGUI_SUGAR__WIDGETS_PUSH_WIDTH;
-
 						if (ImGui::SliderFloat(n.c_str(), (float*)&tmpRef, p.getMin(), p.getMax()))
 						{
 							p.set(tmpRef);
 							bReturn = true;
 						}
-
 						ImGui::PopItemWidth();
-						//IMGUI_SUGAR__WIDGETS_POP_WIDTH;
-
-						if (bMouseWheel) ofxImGuiSurfing::AddMouseWheel(p, bMouseWheelFlip.get());
-						if (bMouseWheel) bReturn |= GetMouseWheel();
-						if (bMouseWheel) bReturn |= AddMouseClickRightReset(p);
+						applyMouseWheel(p, bReturn);
 					}
-					break;
-
-					//--
-
-					// H Slider
-
-					// Mini
-
-					case OFX_IM_HSLIDER_MINI:
+					else if (getHSliderParams(type, hsp))
 					{
-						//std::string name = p.getName();
-						bReturn = (ofxImGuiSurfing::AddHSlider(p, ImVec2(_ww, _h * OFX_IM_WIDGETS_RATIO_MINI),
-							false, false));
-						if (bMouseWheel)
-							ofxImGuiSurfing::AddMouseWheel(p, bMouseWheelFlip.get());
-						if (bMouseWheel) bReturn |= GetMouseWheel();
-						if (bMouseWheel) bReturn |= AddMouseClickRightReset(p);
+						bReturn = ofxImGuiSurfing::AddHSlider(p,
+							ImVec2(_ww, _h * hsp.heightRatio), hsp.noName, hsp.noNumber);
+						applyMouseWheel(p, bReturn);
 					}
-					break;
-
-					case OFX_IM_HSLIDER_MINI_NO_LABELS:
-					{
-						//std::string name = p.getName();
-						bReturn = (ofxImGuiSurfing::AddHSlider(p, ImVec2(_ww, _h * OFX_IM_WIDGETS_RATIO_MINI), true,
-							true));
-						if (bMouseWheel)
-							ofxImGuiSurfing::AddMouseWheel(p, bMouseWheelFlip.get());
-						if (bMouseWheel) bReturn |= GetMouseWheel();
-						if (bMouseWheel) bReturn |= AddMouseClickRightReset(p);
-					}
-					break;
-
-					case OFX_IM_HSLIDER_MINI_NO_NAME:
-					{
-						//std::string name = p.getName();
-						bReturn = (ofxImGuiSurfing::AddHSlider(p, ImVec2(_ww, _h * OFX_IM_WIDGETS_RATIO_MINI), true,
-							false));
-						if (bMouseWheel)
-							ofxImGuiSurfing::AddMouseWheel(p, bMouseWheelFlip.get());
-						if (bMouseWheel) bReturn |= GetMouseWheel();
-						if (bMouseWheel) bReturn |= AddMouseClickRightReset(p);
-					}
-					break;
-
-					case OFX_IM_HSLIDER_MINI_NO_NUMBER:
-					{
-						//std::string name = p.getName();
-						bReturn = (ofxImGuiSurfing::AddHSlider(p, ImVec2(_ww, _h * OFX_IM_WIDGETS_RATIO_MINI),
-							false, true));
-						if (bMouseWheel)
-							ofxImGuiSurfing::AddMouseWheel(p, bMouseWheelFlip.get());
-						if (bMouseWheel) bReturn |= GetMouseWheel();
-						if (bMouseWheel) bReturn |= AddMouseClickRightReset(p);
-					}
-					break;
-
-					//-
-
-					//TODO: fix workaround
-					// _hh * 2 to make it as higher as big toggles..
-
-					case OFX_IM_HSLIDER:
-					{
-						//std::string name = p.getName();
-						bReturn = (ofxImGuiSurfing::AddHSlider(p, ImVec2(_ww, _h * OFX_IM_WIDGETS_RATIO_DEFAULT),
-							false, false));
-						if (bMouseWheel)
-							ofxImGuiSurfing::AddMouseWheel(p, bMouseWheelFlip.get());
-						if (bMouseWheel) bReturn |= GetMouseWheel();
-						if (bMouseWheel) bReturn |= AddMouseClickRightReset(p);
-					}
-					break;
-
-					case OFX_IM_HSLIDER_NO_LABELS:
-					{
-						//std::string name = p.getName();
-						bReturn = (ofxImGuiSurfing::AddHSlider(p, ImVec2(_ww, _h * OFX_IM_WIDGETS_RATIO_DEFAULT),
-							true, true));
-						if (bMouseWheel)
-							ofxImGuiSurfing::AddMouseWheel(p, bMouseWheelFlip.get());
-						if (bMouseWheel) bReturn |= GetMouseWheel();
-						if (bMouseWheel) bReturn |= AddMouseClickRightReset(p);
-					}
-					break;
-
-					case OFX_IM_HSLIDER_NO_NAME:
-					{
-						//std::string name = p.getName();
-						bReturn = (ofxImGuiSurfing::AddHSlider(p, ImVec2(_ww, _h * OFX_IM_WIDGETS_RATIO_DEFAULT),
-							true, false));
-						if (bMouseWheel)
-							ofxImGuiSurfing::AddMouseWheel(p, bMouseWheelFlip.get());
-						if (bMouseWheel) bReturn |= GetMouseWheel();
-						if (bMouseWheel) bReturn |= AddMouseClickRightReset(p);
-					}
-					break;
-
-					case OFX_IM_HSLIDER_NO_NUMBER:
-					{
-						//std::string name = p.getName();
-						bReturn = (ofxImGuiSurfing::AddHSlider(p, ImVec2(_ww, _h * OFX_IM_WIDGETS_RATIO_DEFAULT),
-							false, true));
-						if (bMouseWheel)
-							ofxImGuiSurfing::AddMouseWheel(p, bMouseWheelFlip.get());
-						if (bMouseWheel) bReturn |= GetMouseWheel();
-						if (bMouseWheel) bReturn |= AddMouseClickRightReset(p);
-					}
-					break;
-
-					//-
-
-					case OFX_IM_HSLIDER_SMALL:
-					{
-						//std::string name = p.getName();
-						bReturn = (ofxImGuiSurfing::AddHSlider(p, ImVec2(_ww, _h * OFX_IM_WIDGETS_RATIO_SMALL),
-							false, false));
-						if (bMouseWheel)
-							ofxImGuiSurfing::AddMouseWheel(p, bMouseWheelFlip.get());
-						if (bMouseWheel) bReturn |= GetMouseWheel();
-						if (bMouseWheel) bReturn |= AddMouseClickRightReset(p);
-					}
-					break;
-
-					case OFX_IM_HSLIDER_SMALL_NO_LABELS:
-					{
-						//std::string name = p.getName();
-						bReturn = (ofxImGuiSurfing::AddHSlider(p, ImVec2(_ww, _h * OFX_IM_WIDGETS_RATIO_SMALL),
-							true, true));
-						if (bMouseWheel)
-							ofxImGuiSurfing::AddMouseWheel(p, bMouseWheelFlip.get());
-						if (bMouseWheel) bReturn |= GetMouseWheel();
-						if (bMouseWheel) bReturn |= AddMouseClickRightReset(p);
-					}
-					break;
-
-					case OFX_IM_HSLIDER_SMALL_NO_NAME:
-					{
-						//std::string name = p.getName();
-						bReturn = (ofxImGuiSurfing::AddHSlider(p, ImVec2(_ww, _h * OFX_IM_WIDGETS_RATIO_SMALL),
-							true, false));
-						if (bMouseWheel)
-							ofxImGuiSurfing::AddMouseWheel(p, bMouseWheelFlip.get());
-						if (bMouseWheel) bReturn |= GetMouseWheel();
-						if (bMouseWheel) bReturn |= AddMouseClickRightReset(p);
-					}
-					break;
-
-					case OFX_IM_HSLIDER_SMALL_NO_NUMBER:
-					{
-						//std::string name = p.getName();
-						bReturn = (ofxImGuiSurfing::AddHSlider(p, ImVec2(_ww, _h * OFX_IM_WIDGETS_RATIO_SMALL),
-							false, true));
-						if (bMouseWheel) if (bMouseWheel)
-							ofxImGuiSurfing::AddMouseWheel(p, bMouseWheelFlip.get());
-						if (bMouseWheel) bReturn |= GetMouseWheel();
-						if (bMouseWheel) bReturn |= AddMouseClickRightReset(p);
-					}
-					break;
-
-					//--
-
-					case OFX_IM_HSLIDER_BIG:
-					{
-						//std::string name = p.getName();
-						bReturn = (ofxImGuiSurfing::AddHSlider(p, ImVec2(_ww, OFX_IM_WIDGETS_RATIO_BIG * _h), false,
-							false));
-						if (bMouseWheel)
-							ofxImGuiSurfing::AddMouseWheel(p, bMouseWheelFlip.get());
-						if (bMouseWheel) bReturn |= GetMouseWheel();
-						if (bMouseWheel) bReturn |= AddMouseClickRightReset(p);
-					}
-					break;
-
-					case OFX_IM_HSLIDER_BIG_NO_LABELS:
-					{
-						//std::string name = p.getName();
-						bReturn = (ofxImGuiSurfing::AddHSlider(p, ImVec2(_ww, OFX_IM_WIDGETS_RATIO_BIG * _h), true,
-							true));
-						if (bMouseWheel)
-							ofxImGuiSurfing::AddMouseWheel(p, bMouseWheelFlip.get());
-						if (bMouseWheel) bReturn |= GetMouseWheel();
-						if (bMouseWheel) bReturn |= AddMouseClickRightReset(p);
-					}
-					break;
-
-					case OFX_IM_HSLIDER_BIG_NO_NAME:
-					{
-						//std::string name = p.getName();
-						bReturn = (ofxImGuiSurfing::AddHSlider(p, ImVec2(_ww, OFX_IM_WIDGETS_RATIO_BIG * _h), true,
-							false));
-						if (bMouseWheel)
-							ofxImGuiSurfing::AddMouseWheel(p, bMouseWheelFlip.get());
-						if (bMouseWheel) bReturn |= GetMouseWheel();
-						if (bMouseWheel) bReturn |= AddMouseClickRightReset(p);
-					}
-					break;
-
-					case OFX_IM_HSLIDER_BIG_NO_NUMBER:
-					{
-						//std::string name = p.getName();
-						bReturn = (ofxImGuiSurfing::AddHSlider(p, ImVec2(_ww, OFX_IM_WIDGETS_RATIO_BIG * _h), false,
-							true));
-						if (bMouseWheel)
-							ofxImGuiSurfing::AddMouseWheel(p, bMouseWheelFlip.get());
-						if (bMouseWheel) bReturn |= GetMouseWheel();
-						if (bMouseWheel) bReturn |= AddMouseClickRightReset(p);
-					}
-					break;
-
-					//--
-
-					// V Slider
-
-					case OFX_IM_VSLIDER:
+					else if (getVSliderParams(type, vsp))
 					{
 						const float gap = 0; //fix oversize
-						//const float gap = 2;//fix oversize
-						//std::string name = p.getName();
-						bReturn = (ofxImGuiSurfing::AddVSlider(p, ImVec2(_ww - gap, _h * OFX_IM_VERTICAL_AMOUNT_UNITS),
-							false, false));
-						if (bMouseWheel)
-							ofxImGuiSurfing::AddMouseWheel(p, bMouseWheelFlip.get());
-						if (bMouseWheel) bReturn |= GetMouseWheel();
-						if (bMouseWheel) bReturn |= AddMouseClickRightReset(p);
-
-						//not works
-						//if (bSameLine) 
-						//{
-						//	ImGui::SetCursorScreenPos(ImGui::GetCursorScreenPos() - ImVec2(0,-10));
-						//}
+						bReturn = ofxImGuiSurfing::AddVSlider(p,
+							ImVec2(_ww - gap, _h * OFX_IM_VERTICAL_AMOUNT_UNITS),
+							vsp.noName, vsp.noNumber);
+						applyMouseWheel(p, bReturn);
 					}
-					break;
-
-					case OFX_IM_VSLIDER_NO_NAME:
+					else if (getKnobStyledType(type))
 					{
-						const float gap = 0; //fix oversize
-						//const float gap = 2;//fix oversize
-						//std::string name = p.getName();
-						bReturn = (ofxImGuiSurfing::AddVSlider(p, ImVec2(_ww - gap, _h * OFX_IM_VERTICAL_AMOUNT_UNITS),
-							true, false));
-						if (bMouseWheel)
-							ofxImGuiSurfing::AddMouseWheel(p, bMouseWheelFlip.get());
-						if (bMouseWheel) bReturn |= GetMouseWheel();
-						if (bMouseWheel) bReturn |= AddMouseClickRightReset(p);
-					}
-					break;
-
-					case OFX_IM_VSLIDER_NO_NUMBER:
-					{
-						const float gap = 0; //fix oversize
-						//const float gap = 2;//fix oversize
-						//std::string name = p.getName();
-						bReturn = (ofxImGuiSurfing::AddVSlider(p, ImVec2(_ww - gap, _h * OFX_IM_VERTICAL_AMOUNT_UNITS),
-							false, true));
-						if (bMouseWheel)
-							ofxImGuiSurfing::AddMouseWheel(p, bMouseWheelFlip.get());
-						if (bMouseWheel) bReturn |= GetMouseWheel();
-						if (bMouseWheel) bReturn |= AddMouseClickRightReset(p);
-					}
-					break;
-
-					case OFX_IM_VSLIDER_NO_LABELS: //no number and no name
-					{
-						const float gap = 0; //fix oversize
-						//const float gap = 2;//fix oversize
-						//std::string name = p.getName();
-						bReturn = (ofxImGuiSurfing::AddVSlider(p, ImVec2(_ww - gap, _h * OFX_IM_VERTICAL_AMOUNT_UNITS),
-							true, true));
-						if (bMouseWheel)
-							ofxImGuiSurfing::AddMouseWheel(p, bMouseWheelFlip.get());
-						if (bMouseWheel) bReturn |= GetMouseWheel();
-						if (bMouseWheel) bReturn |= AddMouseClickRightReset(p);
-					}
-					break;
-
-					//--
-
-					// Progress Bar
-
-					case OFX_IM_PROGRESS_BAR:
-					{
-						ofxImGuiSurfing::AddProgressBar(p);
-						bReturn = false;
-					}
-					break;
-
-					case OFX_IM_PROGRESS_BAR_NO_TEXT:
-					{
-						ofxImGuiSurfing::AddProgressBar(p, true);
-						//ofxImGuiSurfing::AddProgressBar(p, -1, true);
-						bReturn = false;
-					}
-					break;
-
-					case OFX_IM_PROGRESS_BAR_MINI:
-					{
-						// make all smaller heights
-						ImGuiStyle* style = &ImGui::GetStyle();
-						ImVec2 sp1 = style->ItemSpacing;
-						ImVec2 sp2 = style->FramePadding;
-						sp1 = ImVec2{ sp1.x, 1.f };
-						sp2 = ImVec2{ 0, 0 };
-
-						ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, sp1);
-						ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, sp2);
-						ofxImGuiSurfing::AddProgressBar(p);
-						ImGui::PopStyleVar();
-						ImGui::PopStyleVar();
-
-						bReturn = false;
-					}
-					break;
-
-					case OFX_IM_PROGRESS_BAR_MINI_NO_TEXT:
-					{
-						// make all smaller heights
-						ImGuiStyle* style = &ImGui::GetStyle();
-						ImVec2 sp1 = style->ItemSpacing;
-						ImVec2 sp2 = style->FramePadding;
-						sp1 = ImVec2{ sp1.x, 1.f };
-						sp2 = ImVec2{ 0, 0 };
-
-						ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, sp1);
-						ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, sp2);
-						ofxImGuiSurfing::AddProgressBar(p, true);
-						ImGui::PopStyleVar();
-						ImGui::PopStyleVar();
-
-						bReturn = false;
-					}
-					break;
-
-					//--
-
-					// Draggable number
-
-					case OFX_IM_DRAG:
-					{
-						const float speed = 0.001f;
-						bReturn = false;
-						//IMGUI_SUGAR__WIDGETS_PUSH_WIDTH;
-						if (ImGui::DragFloat(p.getName().c_str(), (float*)&tmpRef, speed, p.getMin(), p.getMax()))
-						{
-							p.set(tmpRef);
-							bReturn = true;
+						if (type == OFX_IM_KNOB_STEPPEDKNOB) {
+							const int steps = abs(p.getMax() - p.getMin()) * .01f;
+							bReturn = ofxImGuiSurfing::AddKnobStyled(p, type, _ww,
+								OFX_IM_FORMAT_KNOBS, flags, steps);
+						} else {
+							bReturn = ofxImGuiSurfing::AddKnobStyled(p, type, _ww,
+								OFX_IM_FORMAT_KNOBS, flags);
 						}
-						//IMGUI_SUGAR__WIDGETS_POP_WIDTH;
-						if (bMouseWheel) ofxImGuiSurfing::AddMouseWheel(p, bMouseWheelFlip.get());
-						if (bMouseWheel) bReturn |= GetMouseWheel();
-						if (bMouseWheel) bReturn |= AddMouseClickRightReset(p);
+						applyMouseWheel(p, bReturn);
 					}
-					break;
-
-					case OFX_IM_DRAG_NO_LABEL:
+					else
 					{
-						const float speed = 0.001f;
-						bReturn = false;
-						//IMGUI_SUGAR__WIDGETS_PUSH_WIDTH;
-						string n = "##" + p.getName();
-						if (ImGui::DragFloat(n.c_str(), (float*)&tmpRef, speed, p.getMin(), p.getMax()))
+						switch (type)
 						{
-							p.set(tmpRef);
-							bReturn = true;
+						// Progress bar
+						case OFX_IM_PROGRESS_BAR:
+							ofxImGuiSurfing::AddProgressBar(p);
+							bReturn = false;
+							break;
+						case OFX_IM_PROGRESS_BAR_NO_TEXT:
+							ofxImGuiSurfing::AddProgressBar(p, true);
+							bReturn = false;
+							break;
+						case OFX_IM_PROGRESS_BAR_MINI:
+						{
+							ImGuiStyle* style = &ImGui::GetStyle();
+							ImVec2 sp1 = style->ItemSpacing;
+							ImVec2 sp2 = style->FramePadding;
+							sp1 = ImVec2{ sp1.x, 1.f };
+							sp2 = ImVec2{ 0, 0 };
+							ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, sp1);
+							ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, sp2);
+							ofxImGuiSurfing::AddProgressBar(p);
+							ImGui::PopStyleVar();
+							ImGui::PopStyleVar();
+							bReturn = false;
 						}
-						//IMGUI_SUGAR__WIDGETS_POP_WIDTH;
-						if (bMouseWheel) ofxImGuiSurfing::AddMouseWheel(p, bMouseWheelFlip.get());
-						if (bMouseWheel) bReturn |= GetMouseWheel();
-						if (bMouseWheel) bReturn |= AddMouseClickRightReset(p);
-					}
-					break;
+						break;
+						case OFX_IM_PROGRESS_BAR_MINI_NO_TEXT:
+						{
+							ImGuiStyle* style = &ImGui::GetStyle();
+							ImVec2 sp1 = style->ItemSpacing;
+							ImVec2 sp2 = style->FramePadding;
+							sp1 = ImVec2{ sp1.x, 1.f };
+							sp2 = ImVec2{ 0, 0 };
+							ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, sp1);
+							ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, sp2);
+							ofxImGuiSurfing::AddProgressBar(p, true);
+							ImGui::PopStyleVar();
+							ImGui::PopStyleVar();
+							bReturn = false;
+						}
+						break;
 
-					//--
+						// Drag
+						case OFX_IM_DRAG:
+						{
+							const float speed = 0.001f;
+							bReturn = false;
+							if (ImGui::DragFloat(p.getName().c_str(), (float*)&tmpRef, speed, p.getMin(), p.getMax()))
+							{
+								p.set(tmpRef);
+								bReturn = true;
+							}
+							applyMouseWheel(p, bReturn);
+						}
+						break;
+						case OFX_IM_DRAG_NO_LABEL:
+						{
+							const float speed = 0.001f;
+							bReturn = false;
+							string n = "##" + p.getName();
+							if (ImGui::DragFloat(n.c_str(), (float*)&tmpRef, speed, p.getMin(), p.getMax()))
+							{
+								p.set(tmpRef);
+								bReturn = true;
+							}
+							applyMouseWheel(p, bReturn);
+						}
+						break;
 
-					// Knobs
+						// Legacy knobs
+						case OFX_IM_KNOB:
+						{
+							bReturn = ofxImGuiSurfing::AddKnob(p, false, _ww);
+							applyMouseWheel(p, bReturn);
+						}
+						break;
+						case OFX_IM_KNOB_TRAIL:
+						{
+							bReturn = ofxImGuiSurfing::AddKnob(p, true, _ww);
+							applyMouseWheel(p, bReturn);
+						}
+						break;
 
-					case OFX_IM_KNOB:
-					{
-						bReturn = (ofxImGuiSurfing::AddKnob(p, false, _ww));
-						if (bMouseWheel) ofxImGuiSurfing::AddMouseWheel(p, bMouseWheelFlip.get());
-						if (bMouseWheel) bReturn |= GetMouseWheel();
-						if (bMouseWheel) bReturn |= AddMouseClickRightReset(p);
-					}
-					break;
+						// Combo multi (float-only)
+						case OFX_IM_COMBO_MULTI:
+						{
+							//TODO:
+							// too ugly
+							// LEGACY
+							float pad = ImGui::GetStyle().FramePadding.x;
 
-					//case OFX_IM_KNOB_SMALL:
-					//{
-					//	bReturn = (ofxImGuiSurfing::AddKnob(p, false, _ww));
-					//	if (bMouseWheel) ofxImGuiSurfing::AddMouseWheel(p, bMouseWheelFlip.get());
-					//}
-					//break;
+							bReturn |= ofxImGuiSurfing::AddDragFloatSlider(p);
+							applyMouseWheel(p, bReturn, false);
 
-					case OFX_IM_KNOB_TRAIL:
-					{
-						bReturn = (ofxImGuiSurfing::AddKnob(p, true, _ww));
-						if (bMouseWheel) ofxImGuiSurfing::AddMouseWheel(p, bMouseWheelFlip.get());
-						if (bMouseWheel) bReturn |= GetMouseWheel();
-						if (bMouseWheel) bReturn |= AddMouseClickRightReset(p);
-					}
-					break;
+							bReturn |= ofxImGuiSurfing::AddVSlider(p, ImVec2(_ww * 0.25f - pad, _ww * 0.75f), true,
+								true);
+							applyMouseWheel(p, bReturn);
 
-					//----
+							ImGui::SameLine();
 
-					// Float
+							bReturn |= ofxImGuiSurfing::AddKnob(p, false, _ww * 0.75f);
+							applyMouseWheel(p, bReturn);
 
-					//TODO:
-					// Adding NEW style knobs, 
-					// taken from Simon Altschuler https://github.com/altschuler/imgui-knobs
+							bReturn |= ofxImGuiSurfing::AddStepper(p, true, false);
+							applyMouseWheel(p, bReturn);
+						}
+						break;
 
-					case OFX_IM_KNOB_TICKKNOB:
-					{
-						bReturn = ofxImGuiSurfing::AddKnobStyled(p, OFX_IM_KNOB_TICKKNOB, _ww, OFX_IM_FORMAT_KNOBS,flags);
-						if (bMouseWheel)
-							ofxImGuiSurfing::AddMouseWheel(p, bMouseWheelFlip.get());
-						if (bMouseWheel) bReturn |= GetMouseWheel();
-						if (bMouseWheel) bReturn |= AddMouseClickRightReset(p);
-					}
-					break;
-
-					case OFX_IM_KNOB_DOTKNOB:
-					{
-						bReturn = ofxImGuiSurfing::AddKnobStyled(p, OFX_IM_KNOB_DOTKNOB, _ww, OFX_IM_FORMAT_KNOBS,flags);
-						if (bMouseWheel) ofxImGuiSurfing::AddMouseWheel(p, bMouseWheelFlip.get());
-						if (bMouseWheel) bReturn |= GetMouseWheel();
-						if (bMouseWheel) bReturn |= AddMouseClickRightReset(p);
-					}
-					break;
-
-					case OFX_IM_KNOB_WIPERKNOB:
-					{
-						bReturn = ofxImGuiSurfing::AddKnobStyled(p, OFX_IM_KNOB_WIPERKNOB, _ww, OFX_IM_FORMAT_KNOBS,flags);
-						if (bMouseWheel) ofxImGuiSurfing::AddMouseWheel(p, bMouseWheelFlip.get());
-						if (bMouseWheel) bReturn |= GetMouseWheel();
-						if (bMouseWheel) bReturn |= AddMouseClickRightReset(p);
-					}
-					break;
-
-					case OFX_IM_KNOB_WIPERONLYKNOB:
-					{
-						bReturn = ofxImGuiSurfing::AddKnobStyled(p, OFX_IM_KNOB_WIPERONLYKNOB, _ww,OFX_IM_FORMAT_KNOBS, flags);
-						if (bMouseWheel) ofxImGuiSurfing::AddMouseWheel(p, bMouseWheelFlip.get());
-						if (bMouseWheel) bReturn |= GetMouseWheel();
-						if (bMouseWheel) bReturn |= AddMouseClickRightReset(p);
-					}
-					break;
-
-					case OFX_IM_KNOB_WIPERDOTKNOB:
-					{
-						bReturn = ofxImGuiSurfing::AddKnobStyled(p, OFX_IM_KNOB_WIPERDOTKNOB, _ww,OFX_IM_FORMAT_KNOBS, flags);
-						if (bMouseWheel) ofxImGuiSurfing::AddMouseWheel(p, bMouseWheelFlip.get());
-						if (bMouseWheel) bReturn |= GetMouseWheel();
-						if (bMouseWheel) bReturn |= AddMouseClickRightReset(p);
-					}
-					break;
-
-					case OFX_IM_KNOB_STEPPEDKNOB:
-					{
-						const int steps = abs(p.getMax() - p.getMin())*.01f;
-						bReturn = ofxImGuiSurfing::AddKnobStyled(p, OFX_IM_KNOB_STEPPEDKNOB, _ww,OFX_IM_FORMAT_KNOBS, flags, steps);
-						if (bMouseWheel) ofxImGuiSurfing::AddMouseWheel(p, bMouseWheelFlip.get());
-						if (bMouseWheel) bReturn |= GetMouseWheel();
-						if (bMouseWheel) bReturn |= AddMouseClickRightReset(p);
-					}
-					break;
-
-					case OFX_IM_KNOB_SPACEKNOB:
-					{
-						bReturn = ofxImGuiSurfing::AddKnobStyled(p, OFX_IM_KNOB_SPACEKNOB, _ww, OFX_IM_FORMAT_KNOBS,flags);
-						if (bMouseWheel) ofxImGuiSurfing::AddMouseWheel(p, bMouseWheelFlip.get());
-						if (bMouseWheel) bReturn |= GetMouseWheel();
-						if (bMouseWheel) bReturn |= AddMouseClickRightReset(p);
-					}
-					break;
-
-					//---- 
-
-					// Populate many widgets 
-					// for one single parameter variable.
-					// to allow fine tune or different workflow.
-
-					case OFX_IM_COMBO_MULTI:
-					{
-						//TODO:
-						// Replace for the new one
-						//ofxImGuiSurfing::AddComboBundle(p);
-
-						//TODO:
-						// too ugly
-						// LEGACY
-						float pad = ImGui::GetStyle().FramePadding.x;
-
-						bReturn |= (ofxImGuiSurfing::AddDragFloatSlider(p));
-						if (bMouseWheel)ofxImGuiSurfing::AddMouseWheel(p, bMouseWheelFlip.get());
-						if (bMouseWheel) bReturn |= GetMouseWheel();
-
-						bReturn |= ofxImGuiSurfing::AddVSlider(p, ImVec2(_ww * 0.25f - pad, _ww * 0.75f), true,
-							true);
-						if (bMouseWheel)ofxImGuiSurfing::AddMouseWheel(p, bMouseWheelFlip.get());
-						if (bMouseWheel) bReturn |= GetMouseWheel();
-						if (bMouseWheel) bReturn |= AddMouseClickRightReset(p);
-
-						ImGui::SameLine();
-
-						bReturn |= (ofxImGuiSurfing::AddKnob(p, false, _ww * 0.75f));
-						if (bMouseWheel)ofxImGuiSurfing::AddMouseWheel(p, bMouseWheelFlip.get());
-						if (bMouseWheel) bReturn |= GetMouseWheel();
-						if (bMouseWheel) bReturn |= AddMouseClickRightReset(p);
-
-						bReturn |= ofxImGuiSurfing::AddStepper(p, true, false);
-						//bReturn |= ofxImGuiSurfing::AddStepperFloat(p);
-						if (bMouseWheel)ofxImGuiSurfing::AddMouseWheel(p, bMouseWheelFlip.get());
-						if (bMouseWheel) bReturn |= GetMouseWheel();
-						if (bMouseWheel) bReturn |= AddMouseClickRightReset(p);
-					}
-					break;
-
-					//--
-
-					// Stepper (Float)
-
-					case OFX_IM_STEPPER:
-					{
-						bReturn = AddStepper(p, false, false);
-
-						if (bMouseWheel)ofxImGuiSurfing::AddMouseWheel(p, bMouseWheelFlip.get());
-						if (bMouseWheel) bReturn |= GetMouseWheel();
-						if (bMouseWheel) bReturn |= AddMouseClickRightReset(p);
-					}
-					break;
-					case OFX_IM_STEPPER_NO_LABEL:
-					{
-						bReturn = AddStepper(p, true, false);
-						if (bMouseWheel)ofxImGuiSurfing::AddMouseWheel(p, bMouseWheelFlip.get());
-						if (bMouseWheel) bReturn |= GetMouseWheel();
-						if (bMouseWheel) bReturn |= AddMouseClickRightReset(p);
-					}
-					break;
-
-					case OFX_IM_STEPPER_RAW:
-					{
-						bReturn = AddStepper(p, false, true);
-						if (bMouseWheel)ofxImGuiSurfing::AddMouseWheel(p, bMouseWheelFlip.get());
-						if (bMouseWheel) bReturn |= GetMouseWheel();
-						if (bMouseWheel) bReturn |= AddMouseClickRightReset(p);
-					}
-					break;
-					case OFX_IM_STEPPER_RAW_NO_LABEL:
-					{
-						bReturn = AddStepper(p, true, true);
-						if (bMouseWheel)ofxImGuiSurfing::AddMouseWheel(p, bMouseWheelFlip.get());
-						if (bMouseWheel) bReturn |= GetMouseWheel();
-						if (bMouseWheel) bReturn |= AddMouseClickRightReset(p);
-					}
-					break;
+						// Stepper
+						case OFX_IM_STEPPER:
+							bReturn = AddStepper(p, false, false);
+							applyMouseWheel(p, bReturn);
+							break;
+						case OFX_IM_STEPPER_NO_LABEL:
+							bReturn = AddStepper(p, true, false);
+							applyMouseWheel(p, bReturn);
+							break;
+						case OFX_IM_STEPPER_RAW:
+							bReturn = AddStepper(p, false, true);
+							applyMouseWheel(p, bReturn);
+							break;
+						case OFX_IM_STEPPER_RAW_NO_LABEL:
+							bReturn = AddStepper(p, true, true);
+							applyMouseWheel(p, bReturn);
+							break;
+						default:
+							break;
+						}
 					}
 				}
 				uniqueName.pop();
@@ -2027,23 +1237,10 @@ namespace ofxImGuiSurfing
 
 				uniqueName.push();
 				{
-					switch (type)
-					{
-					case OFX_IM_INACTIVE:
-					{
-						bReturn = false;
-						IMGUI_SUGAR__WIDGETS_PUSH_WIDTH;
-						if (ImGui::SliderInt(p.getName().c_str(), (int*)&tmpRef, p.getMin(), p.getMax()))
-						{
-							p.set(tmpRef);
-							bReturn = true;
-						}
-						IMGUI_SUGAR__WIDGETS_POP_WIDTH;
-					}
-					break;
+					HSliderStyleParams hsp;
+					VSliderStyleParams vsp;
 
-					case OFX_IM_DEFAULT:
-					case OFX_IM_SLIDER:
+					if (type == OFX_IM_INACTIVE)
 					{
 						bReturn = false;
 						IMGUI_SUGAR__WIDGETS_PUSH_WIDTH;
@@ -2053,436 +1250,103 @@ namespace ofxImGuiSurfing
 							bReturn = true;
 						}
 						IMGUI_SUGAR__WIDGETS_POP_WIDTH;
-						if (bMouseWheel)ofxImGuiSurfing::AddMouseWheel(p, bMouseWheelFlip.get());
-						if (bMouseWheel) bReturn |= GetMouseWheel();
-						if (bMouseWheel) bReturn |= AddMouseClickRightReset(p);
 					}
-					break;
-
-					//--
-
-					// H Slider
-
-					// Mini
-
-					case OFX_IM_HSLIDER_MINI:
+					else if (type == OFX_IM_DEFAULT || type == OFX_IM_SLIDER)
 					{
-						//std::string name = p.getName();
-						bReturn = (ofxImGuiSurfing::AddHSlider(p, ImVec2(_ww, _h * OFX_IM_WIDGETS_RATIO_MINI),
-							false, false));
-						if (bMouseWheel)ofxImGuiSurfing::AddMouseWheel(p, bMouseWheelFlip.get());
-						if (bMouseWheel) bReturn |= GetMouseWheel();
-						if (bMouseWheel) bReturn |= AddMouseClickRightReset(p);
-					}
-					break;
-
-					case OFX_IM_HSLIDER_MINI_NO_LABELS:
-					{
-						//std::string name = p.getName();
-						bReturn = (ofxImGuiSurfing::AddHSlider(p, ImVec2(_ww, _h * OFX_IM_WIDGETS_RATIO_MINI), true,
-							true));
-						if (bMouseWheel)ofxImGuiSurfing::AddMouseWheel(p, bMouseWheelFlip.get());
-						if (bMouseWheel) bReturn |= GetMouseWheel();
-						if (bMouseWheel) bReturn |= AddMouseClickRightReset(p);
-					}
-					break;
-
-					case OFX_IM_HSLIDER_MINI_NO_NAME:
-					{
-						//std::string name = p.getName();
-						bReturn = (ofxImGuiSurfing::AddHSlider(p, ImVec2(_ww, _h * OFX_IM_WIDGETS_RATIO_MINI), true,
-							false));
-						if (bMouseWheel)ofxImGuiSurfing::AddMouseWheel(p, bMouseWheelFlip.get());
-						if (bMouseWheel) bReturn |= GetMouseWheel();
-						if (bMouseWheel) bReturn |= AddMouseClickRightReset(p);
-					}
-					break;
-
-					case OFX_IM_HSLIDER_MINI_NO_NUMBER:
-					{
-						//std::string name = p.getName();
-						bReturn = (ofxImGuiSurfing::AddHSlider(p, ImVec2(_ww, _h * OFX_IM_WIDGETS_RATIO_MINI),
-							false, true));
-						if (bMouseWheel)ofxImGuiSurfing::AddMouseWheel(p, bMouseWheelFlip.get());
-						if (bMouseWheel) bReturn |= GetMouseWheel();
-						if (bMouseWheel) bReturn |= AddMouseClickRightReset(p);
-					}
-					break;
-
-					//--
-
-					// H Slider
-
-					case OFX_IM_HSLIDER:
-					{
-						//std::string name = p.getName();
-						bReturn = (ofxImGuiSurfing::AddHSlider(p, ImVec2(_ww, _h * OFX_IM_WIDGETS_RATIO_DEFAULT),
-							false, false));
-						if (bMouseWheel)ofxImGuiSurfing::AddMouseWheel(p, bMouseWheelFlip.get());
-						if (bMouseWheel) bReturn |= GetMouseWheel();
-						if (bMouseWheel) bReturn |= AddMouseClickRightReset(p);
-					}
-					break;
-
-					case OFX_IM_HSLIDER_NO_LABELS:
-					{
-						//std::string name = p.getName();
-						bReturn = (ofxImGuiSurfing::AddHSlider(p, ImVec2(_ww, _h * OFX_IM_WIDGETS_RATIO_DEFAULT),
-							true, true));
-						if (bMouseWheel)
-							ofxImGuiSurfing::AddMouseWheel(p, bMouseWheelFlip.get());
-						if (bMouseWheel) bReturn |= GetMouseWheel();
-						if (bMouseWheel) bReturn |= AddMouseClickRightReset(p);
-					}
-					break;
-
-					case OFX_IM_HSLIDER_NO_NAME:
-					{
-						//std::string name = p.getName();
-						bReturn = (ofxImGuiSurfing::AddHSlider(p, ImVec2(_ww, _h * OFX_IM_WIDGETS_RATIO_DEFAULT),
-							true, false));
-						if (bMouseWheel)ofxImGuiSurfing::AddMouseWheel(p, bMouseWheelFlip.get());
-					}
-					break;
-
-					case OFX_IM_HSLIDER_NO_NUMBER:
-					{
-						//std::string name = p.getName();
-						bReturn = (ofxImGuiSurfing::AddHSlider(p, ImVec2(_ww, _h * OFX_IM_WIDGETS_RATIO_DEFAULT),
-							false, true));
-						if (bMouseWheel)ofxImGuiSurfing::AddMouseWheel(p, bMouseWheelFlip.get());
-						if (bMouseWheel) bReturn |= GetMouseWheel();
-						if (bMouseWheel) bReturn |= AddMouseClickRightReset(p);
-					}
-					break;
-
-					//--
-
-					case OFX_IM_HSLIDER_SMALL:
-					{
-						//std::string name = p.getName();
-						bReturn = (ofxImGuiSurfing::AddHSlider(p, ImVec2(_ww, _h * OFX_IM_WIDGETS_RATIO_SMALL),
-							false, false));
-						if (bMouseWheel)ofxImGuiSurfing::AddMouseWheel(p, bMouseWheelFlip.get());
-						if (bMouseWheel) bReturn |= GetMouseWheel();
-						if (bMouseWheel) bReturn |= AddMouseClickRightReset(p);
-					}
-					break;
-
-					case OFX_IM_HSLIDER_SMALL_NO_LABELS:
-					{
-						//std::string name = p.getName();
-						bReturn = (ofxImGuiSurfing::AddHSlider(p, ImVec2(_ww, _h * OFX_IM_WIDGETS_RATIO_SMALL),
-							true, true));
-						if (bMouseWheel)ofxImGuiSurfing::AddMouseWheel(p, bMouseWheelFlip.get());
-						if (bMouseWheel) bReturn |= GetMouseWheel();
-						if (bMouseWheel) bReturn |= AddMouseClickRightReset(p);
-					}
-					break;
-
-					case OFX_IM_HSLIDER_SMALL_NO_NAME:
-					{
-						//std::string name = p.getName();
-						bReturn = (ofxImGuiSurfing::AddHSlider(p, ImVec2(_ww, _h * OFX_IM_WIDGETS_RATIO_SMALL),
-							true, false));
-						if (bMouseWheel)
-							ofxImGuiSurfing::AddMouseWheel(p, bMouseWheelFlip.get());
-						if (bMouseWheel) bReturn |= GetMouseWheel();
-						if (bMouseWheel) bReturn |= AddMouseClickRightReset(p);
-					}
-					break;
-
-					case OFX_IM_HSLIDER_SMALL_NO_NUMBER:
-					{
-						//std::string name = p.getName();
-						bReturn = (ofxImGuiSurfing::AddHSlider(p, ImVec2(_ww, _h * OFX_IM_WIDGETS_RATIO_SMALL),
-							false, true));
-						if (bMouseWheel)ofxImGuiSurfing::AddMouseWheel(p, bMouseWheelFlip.get());
-						if (bMouseWheel) bReturn |= GetMouseWheel();
-						if (bMouseWheel) bReturn |= AddMouseClickRightReset(p);
-					}
-					break;
-
-					//--
-
-					case OFX_IM_HSLIDER_BIG:
-					{
-						//std::string name = p.getName();
-						bReturn = (ofxImGuiSurfing::AddHSlider(p, ImVec2(_ww, OFX_IM_WIDGETS_RATIO_BIG * _h), false,
-							false));
-						if (bMouseWheel)ofxImGuiSurfing::AddMouseWheel(p, bMouseWheelFlip.get());
-						if (bMouseWheel) bReturn |= GetMouseWheel();
-						if (bMouseWheel) bReturn |= AddMouseClickRightReset(p);
-					}
-					break;
-
-					case OFX_IM_HSLIDER_BIG_NO_LABELS:
-					{
-						//std::string name = p.getName();
-						bReturn = (ofxImGuiSurfing::AddHSlider(p, ImVec2(_ww, OFX_IM_WIDGETS_RATIO_BIG * _h), true,
-							true));
-						if (bMouseWheel)ofxImGuiSurfing::AddMouseWheel(p, bMouseWheelFlip.get());
-						if (bMouseWheel) bReturn |= GetMouseWheel();
-						if (bMouseWheel) bReturn |= AddMouseClickRightReset(p);
-					}
-					break;
-
-					case OFX_IM_HSLIDER_BIG_NO_NAME:
-					{
-						//std::string name = p.getName();
-						bReturn = (ofxImGuiSurfing::AddHSlider(p, ImVec2(_ww, OFX_IM_WIDGETS_RATIO_BIG * _h), true,
-							false));
-						if (bMouseWheel)ofxImGuiSurfing::AddMouseWheel(p, bMouseWheelFlip.get());
-						if (bMouseWheel) bReturn |= GetMouseWheel();
-						if (bMouseWheel) bReturn |= AddMouseClickRightReset(p);
-					}
-					break;
-
-					case OFX_IM_HSLIDER_BIG_NO_NUMBER:
-					{
-						//std::string name = p.getName();
-						bReturn = (ofxImGuiSurfing::AddHSlider(p, ImVec2(_ww, OFX_IM_WIDGETS_RATIO_BIG * _h), false,
-							true));
-						if (bMouseWheel)ofxImGuiSurfing::AddMouseWheel(p, bMouseWheelFlip.get());
-						if (bMouseWheel) bReturn |= GetMouseWheel();
-						if (bMouseWheel) bReturn |= AddMouseClickRightReset(p);
-					}
-					break;
-
-					//--
-
-					// V Slider
-
-					case OFX_IM_VSLIDER:
-					{
-						const float gap = 2; //fix oversize
-						//std::string name = p.getName();
-						bReturn = (ofxImGuiSurfing::AddVSlider(p, ImVec2(_ww - gap, _h * OFX_IM_VERTICAL_AMOUNT_UNITS),
-							false, false));
-						if (bMouseWheel)ofxImGuiSurfing::AddMouseWheel(p, bMouseWheelFlip.get());
-						if (bMouseWheel) bReturn |= GetMouseWheel();
-						if (bMouseWheel) bReturn |= AddMouseClickRightReset(p);
-					}
-					break;
-
-					case OFX_IM_VSLIDER_NO_NAME:
-					{
-						const float gap = 2; //fix oversize
-						//std::string name = p.getName();
-						bReturn = (ofxImGuiSurfing::AddVSlider(p, ImVec2(_ww - gap, _h * OFX_IM_VERTICAL_AMOUNT_UNITS),
-							true, false));
-						if (bMouseWheel)ofxImGuiSurfing::AddMouseWheel(p, bMouseWheelFlip.get());
-						if (bMouseWheel) bReturn |= GetMouseWheel();
-						if (bMouseWheel) bReturn |= AddMouseClickRightReset(p);
-					}
-					break;
-
-					case OFX_IM_VSLIDER_NO_NUMBER:
-					{
-						const float gap = 2; //fix oversize
-						//std::string name = p.getName();
-						bReturn = (ofxImGuiSurfing::AddVSlider(p, ImVec2(_ww - gap, _h * OFX_IM_VERTICAL_AMOUNT_UNITS),
-							false, true));
-						if (bMouseWheel)ofxImGuiSurfing::AddMouseWheel(p, bMouseWheelFlip.get());
-						if (bMouseWheel) bReturn |= GetMouseWheel();
-						if (bMouseWheel) bReturn |= AddMouseClickRightReset(p);
-					}
-					break;
-
-					case OFX_IM_VSLIDER_NO_LABELS: //no number and no name
-					{
-						const float gap = 2; //fix oversize
-						//std::string name = p.getName();
-						bReturn = (ofxImGuiSurfing::AddVSlider(p, ImVec2(_ww - gap, _h * OFX_IM_VERTICAL_AMOUNT_UNITS),
-							true, true));
-						if (bMouseWheel)ofxImGuiSurfing::AddMouseWheel(p, bMouseWheelFlip.get());
-						if (bMouseWheel) bReturn |= GetMouseWheel();
-						if (bMouseWheel) bReturn |= AddMouseClickRightReset(p);
-					}
-					break;
-
-					//--
-
-					// Progress Bar
-
-					case OFX_IM_PROGRESS_BAR:
-					{
-						//std::string name = p.getName();
-						ofxImGuiSurfing::AddProgressBar(p);
-						bReturn = false;
-					}
-					break;
-
-					case OFX_IM_PROGRESS_BAR_NO_TEXT:
-					{
-						ofxImGuiSurfing::AddProgressBar(p, -1, true);
-						bReturn = false;
-					}
-					break;
-
-					//--
-
-					// Draggable number
-
-					case OFX_IM_DRAG:
-					{
-						const float speed = 0.1;
 						bReturn = false;
 						IMGUI_SUGAR__WIDGETS_PUSH_WIDTH;
-						if (ImGui::DragInt(p.getName().c_str(), (int*)&tmpRef, speed, p.getMin(), p.getMax()))
+						if (ImGui::SliderInt(p.getName().c_str(), (int*)&tmpRef, p.getMin(), p.getMax()))
 						{
 							p.set(tmpRef);
 							bReturn = true;
 						}
 						IMGUI_SUGAR__WIDGETS_POP_WIDTH;
-						if (bMouseWheel)ofxImGuiSurfing::AddMouseWheel(p, bMouseWheelFlip.get());
-						if (bMouseWheel) bReturn |= GetMouseWheel();
-						if (bMouseWheel) bReturn |= AddMouseClickRightReset(p);
+						applyMouseWheel(p, bReturn);
 					}
-					break;
-
-					//--
-
-					//TODO:
-					// only implemented for floats
-
-					// LEGACY
-
-					// Knob
-
-					case OFX_IM_KNOB:
+					else if (getHSliderParams(type, hsp))
 					{
-						bReturn = (ofxImGuiSurfing::AddKnob(p, false, _ww));
-						if (bMouseWheel)ofxImGuiSurfing::AddMouseWheel(p, bMouseWheelFlip.get());
-						if (bMouseWheel) bReturn |= GetMouseWheel();
+						bReturn = ofxImGuiSurfing::AddHSlider(p,
+							ImVec2(_ww, _h * hsp.heightRatio), hsp.noName, hsp.noNumber);
+						applyMouseWheel(p, bReturn);
 					}
-					break;
-
-					case OFX_IM_KNOB_TRAIL:
+					else if (getVSliderParams(type, vsp))
 					{
-						bReturn = (ofxImGuiSurfing::AddKnob(p, true, _ww));
-						if (bMouseWheel)ofxImGuiSurfing::AddMouseWheel(p, bMouseWheelFlip.get());
-						if (bMouseWheel) bReturn |= GetMouseWheel();
-						if (bMouseWheel) bReturn |= AddMouseClickRightReset(p);
+						const float gap = 2; //fix oversize
+						bReturn = ofxImGuiSurfing::AddVSlider(p,
+							ImVec2(_ww - gap, _h * OFX_IM_VERTICAL_AMOUNT_UNITS),
+							vsp.noName, vsp.noNumber);
+						applyMouseWheel(p, bReturn);
 					}
-					break;
-
-					//----
-
-					// Int
-
-					//TODO:
-					// Adding NEW style knobs, 
-					// taken from Simon Altschuler https://github.com/altschuler/imgui-knobs
-
-					case OFX_IM_KNOB_TICKKNOB:
+					else if (getKnobStyledType(type))
 					{
-						bReturn = ofxImGuiSurfing::AddKnobStyled(p, OFX_IM_KNOB_TICKKNOB, _ww,
+						bReturn = ofxImGuiSurfing::AddKnobStyled(p, type, _ww,
 							OFX_IM_FORMAT_KNOBS_INT, flags);
-						if (bMouseWheel)ofxImGuiSurfing::AddMouseWheel(p, bMouseWheelFlip.get());
-						if (bMouseWheel) bReturn |= GetMouseWheel();
-						if (bMouseWheel) bReturn |= AddMouseClickRightReset(p);
+						applyMouseWheel(p, bReturn);
 					}
-					break;
-
-					case OFX_IM_KNOB_DOTKNOB:
+					else
 					{
-						bReturn = ofxImGuiSurfing::AddKnobStyled(p, OFX_IM_KNOB_DOTKNOB, _ww,
-							OFX_IM_FORMAT_KNOBS_INT, flags);
-						if (bMouseWheel)ofxImGuiSurfing::AddMouseWheel(p, bMouseWheelFlip.get());
-						if (bMouseWheel) bReturn |= GetMouseWheel();
-						if (bMouseWheel) bReturn |= AddMouseClickRightReset(p);
-					}
-					break;
+						switch (type)
+						{
+						// Progress bar
+						case OFX_IM_PROGRESS_BAR:
+							ofxImGuiSurfing::AddProgressBar(p);
+							bReturn = false;
+							break;
+						case OFX_IM_PROGRESS_BAR_NO_TEXT:
+							ofxImGuiSurfing::AddProgressBar(p, -1, true);
+							bReturn = false;
+							break;
 
-					case OFX_IM_KNOB_WIPERKNOB:
-					{
-						bReturn = ofxImGuiSurfing::AddKnobStyled(p, OFX_IM_KNOB_WIPERKNOB, _ww,
-							OFX_IM_FORMAT_KNOBS_INT, flags);
-						if (bMouseWheel)ofxImGuiSurfing::AddMouseWheel(p, bMouseWheelFlip.get());
-						if (bMouseWheel) bReturn |= GetMouseWheel();
-						if (bMouseWheel) bReturn |= AddMouseClickRightReset(p);
-					}
-					break;
+						// Drag
+						case OFX_IM_DRAG:
+						{
+							const float speed = 0.1;
+							bReturn = false;
+							IMGUI_SUGAR__WIDGETS_PUSH_WIDTH;
+							if (ImGui::DragInt(p.getName().c_str(), (int*)&tmpRef, speed, p.getMin(), p.getMax()))
+							{
+								p.set(tmpRef);
+								bReturn = true;
+							}
+							IMGUI_SUGAR__WIDGETS_POP_WIDTH;
+							applyMouseWheel(p, bReturn);
+						}
+						break;
 
-					case OFX_IM_KNOB_WIPERONLYKNOB:
-					{
-						bReturn = ofxImGuiSurfing::AddKnobStyled(p, OFX_IM_KNOB_WIPERONLYKNOB, _ww,
-							OFX_IM_FORMAT_KNOBS_INT, flags);
-						if (bMouseWheel)ofxImGuiSurfing::AddMouseWheel(p, bMouseWheelFlip.get());
-						if (bMouseWheel) bReturn |= GetMouseWheel();
-						if (bMouseWheel) bReturn |= AddMouseClickRightReset(p);
-					}
-					break;
+						// Legacy knobs
+						case OFX_IM_KNOB:
+						{
+							bReturn = ofxImGuiSurfing::AddKnob(p, false, _ww);
+							applyMouseWheel(p, bReturn, false); // no right-click reset for int knob
+						}
+						break;
+						case OFX_IM_KNOB_TRAIL:
+						{
+							bReturn = ofxImGuiSurfing::AddKnob(p, true, _ww);
+							applyMouseWheel(p, bReturn);
+						}
+						break;
 
-					case OFX_IM_KNOB_WIPERDOTKNOB:
-					{
-						bReturn = ofxImGuiSurfing::AddKnobStyled(p, OFX_IM_KNOB_WIPERDOTKNOB, _ww,
-							OFX_IM_FORMAT_KNOBS_INT, flags);
-						if (bMouseWheel)ofxImGuiSurfing::AddMouseWheel(p, bMouseWheelFlip.get());
-						if (bMouseWheel) bReturn |= GetMouseWheel();
-						if (bMouseWheel) bReturn |= AddMouseClickRightReset(p);
-					}
-					break;
-
-					case OFX_IM_KNOB_STEPPEDKNOB:
-					{
-						bReturn = ofxImGuiSurfing::AddKnobStyled(p, OFX_IM_KNOB_STEPPEDKNOB, _ww,
-							OFX_IM_FORMAT_KNOBS_INT, flags);
-						if (bMouseWheel)ofxImGuiSurfing::AddMouseWheel(p, bMouseWheelFlip.get());
-						if (bMouseWheel) bReturn |= GetMouseWheel();
-						if (bMouseWheel) bReturn |= AddMouseClickRightReset(p);
-					}
-					break;
-
-					case OFX_IM_KNOB_SPACEKNOB:
-					{
-						bReturn = ofxImGuiSurfing::AddKnobStyled(p, OFX_IM_KNOB_SPACEKNOB, _ww,
-							OFX_IM_FORMAT_KNOBS_INT, flags);
-						if (bMouseWheel)ofxImGuiSurfing::AddMouseWheel(p, bMouseWheelFlip.get());
-						if (bMouseWheel) bReturn |= GetMouseWheel();
-						if (bMouseWheel) bReturn |= AddMouseClickRightReset(p);
-					}
-					break;
-
-					//---- 
-
-					// Stepper (Int)
-
-					case OFX_IM_STEPPER:
-					{
-						bReturn = AddStepper(p, false, false);
-
-						if (bMouseWheel)ofxImGuiSurfing::AddMouseWheel(p, bMouseWheelFlip.get());
-						if (bMouseWheel) bReturn |= GetMouseWheel();
-						if (bMouseWheel) bReturn |= AddMouseClickRightReset(p);
-					}
-					break;
-					case OFX_IM_STEPPER_NO_LABEL:
-					{
-						bReturn = AddStepper(p, true, false);
-						if (bMouseWheel)ofxImGuiSurfing::AddMouseWheel(p, bMouseWheelFlip.get());
-						if (bMouseWheel) bReturn |= GetMouseWheel();
-						if (bMouseWheel) bReturn |= AddMouseClickRightReset(p);
-					}
-					break;
-
-					case OFX_IM_STEPPER_RAW:
-					{
-						bReturn = AddStepper(p, false, true);
-						if (bMouseWheel)ofxImGuiSurfing::AddMouseWheel(p, bMouseWheelFlip.get());
-						if (bMouseWheel) bReturn |= GetMouseWheel();
-						if (bMouseWheel) bReturn |= AddMouseClickRightReset(p);
-					}
-					break;
-					case OFX_IM_STEPPER_RAW_NO_LABEL:
-					{
-						bReturn = AddStepper(p, true, true);
-						if (bMouseWheel)ofxImGuiSurfing::AddMouseWheel(p, bMouseWheelFlip.get());
-						if (bMouseWheel) bReturn |= GetMouseWheel();
-						if (bMouseWheel) bReturn |= AddMouseClickRightReset(p);
-					}
-					break;
+						// Stepper
+						case OFX_IM_STEPPER:
+							bReturn = AddStepper(p, false, false);
+							applyMouseWheel(p, bReturn);
+							break;
+						case OFX_IM_STEPPER_NO_LABEL:
+							bReturn = AddStepper(p, true, false);
+							applyMouseWheel(p, bReturn);
+							break;
+						case OFX_IM_STEPPER_RAW:
+							bReturn = AddStepper(p, false, true);
+							applyMouseWheel(p, bReturn);
+							break;
+						case OFX_IM_STEPPER_RAW_NO_LABEL:
+							bReturn = AddStepper(p, true, true);
+							applyMouseWheel(p, bReturn);
+							break;
+						default:
+							break;
+						}
 					}
 				}
 				uniqueName.pop();
