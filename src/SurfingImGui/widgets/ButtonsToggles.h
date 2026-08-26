@@ -887,13 +887,18 @@ namespace ofxImGuiSurfing
 					const ImU32 ct = ImGui::GetColorU32(ImGuiCol_Text);
 					const ImVec2 pt = ImVec2(p1.x + offset_xt, p1.y + offset_yt);
 
-					draw_list->AddText(pt, ct, str_id);
+					// Honour the ImGui "##" convention: what follows it is id
+					// disambiguation, not label text. The widget id above still
+					// uses the full string, so uniqueness is untouched.
+					const char* str_end = ImGui::FindRenderedTextEnd(str_id);
+
+					draw_list->AddText(pt, ct, str_id, str_end);
 
 					//--
 
 					// 4. Adjust frame end ?
 
-					const auto sztx = ImGui::CalcTextSize(str_id);
+					const auto sztx = ImGui::CalcTextSize(str_id, str_end);
 					float xx = sztx.x + ImGui::GetStyle().FramePadding.x;
 					ImGui::Dummy(ImVec2(xx, 0));
 				}
