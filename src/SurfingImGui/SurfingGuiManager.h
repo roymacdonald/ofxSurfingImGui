@@ -3594,6 +3594,16 @@ public:
 		return path_Global;
 	}
 
+	//--------------------------------------------------------------
+	// Where every settings file goes, instead of the default data/Gui/.
+	// Call after setName(), which resets it, and before setup(), which
+	// derives every file path from it. Absolute paths are allowed.
+	void setPathGlobal(const string& path) {
+		path_Root = path;
+		path_Global = path;
+		windowsOrganizer.setPathGlobal(path_Global);
+	}
+
 	//----
 
 	// Some tweaked settings modes
