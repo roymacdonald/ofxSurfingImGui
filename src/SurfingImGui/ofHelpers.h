@@ -64,6 +64,28 @@ namespace ofxImGuiSurfing
 
 	// Mouse Extra functionality
 
+	// The modifier(s) that must be held for the mouse wheel to change a
+	// widget's value (GetMouseWheel / AddMouseWheel). ImGuiMod_None, the
+	// default, keeps the original behaviour: the wheel over a widget always
+	// changes it — and takes the wheel from the window, which then stops
+	// scrolling whenever the pointer passes over a slider. With a modifier
+	// set, the wheel without it is left alone and scrolls the window.
+	//   ofxImGuiSurfing::MouseWheelModifier() = ImGuiMod_Alt;
+	//--------------------------------------------------------------
+	inline ImGuiKeyChord& MouseWheelModifier()
+	{
+		static ImGuiKeyChord modifier = ImGuiMod_None;
+		return modifier;
+	}
+
+	// Whether MouseWheelModifier() is held now (always, when it is none).
+	//--------------------------------------------------------------
+	inline bool IsMouseWheelModifierHeld()
+	{
+		const ImGuiKeyChord m = MouseWheelModifier();
+		return m == ImGuiMod_None || (ImGui::GetIO().KeyMods & m) == m;
+	}
+
 	//TODO: ?
 	// Mouse Wheel
 	// To be notified that param associated changed by the mouse..?
@@ -72,6 +94,7 @@ namespace ofxImGuiSurfing
 	//--------------------------------------------------------------
 	inline bool GetMouseWheel()
 	{
+		if (!IsMouseWheelModifierHeld()) return false;
 		ImGui::SetItemKeyOwner(ImGuiKey_MouseWheelY);
 
 		bool bReturn = false;
@@ -105,6 +128,9 @@ namespace ofxImGuiSurfing
 		//TODO:
 		// add feature #define SURFING_IMGUI__DISABLE__USE_MOUSE_WHEEL
 //		return;
+
+		// Not without the modifier, if one is set: the wheel scrolls the window.
+		if (!IsMouseWheelModifierHeld()) return;
 		
 		//#define SURFING_IMGUI__USE_MOUSE_WHEEL_AT_BOOLEANS_VOID
 		// Disable to avoid that mouse wheel dragging scroll windows,
@@ -411,6 +437,7 @@ namespace ofxImGuiSurfing
 	//--------------------------------------------------------------
 	inline void AddMouseWheel(bool& p) // toggle boolean state with mouse wheel
 	{
+		if (!IsMouseWheelModifierHeld()) return;
 		ImGui::SetItemKeyOwner(ImGuiKey_MouseWheelY);
 
 		if (ImGui::IsItemHovered())
